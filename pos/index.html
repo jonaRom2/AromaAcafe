@@ -1240,7 +1240,7 @@ $('cbCli').addEventListener('click',e=>{if(e.target.id!=='cbGift')return;const l
   if(Object.values(CBU).includes(l.id))return toast('Ya se aplicó la bebida gratis de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 Bebida gratis aplicada: '+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v22',APPDATE='08/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='v23',APPDATE='08/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['cortesia','Cortesía (100%)'],['otro','Otro monto']];
 function firstDrink(o){return o.items.find(i=>{const p=prod(i.pid);return p&&!['croissants','tortas','postres','grano','combos'].includes(p.cat);});}
@@ -2413,7 +2413,9 @@ function addNewMenuProds(){const c=S.get('catalogo2',null);if(!c)return;const ha
     c.splice(pos,0,n);add.push(n.name);});
   if(!add.length)return;S.set('catalogo2',c);CAT=c;try{log('Productos nuevos del menú',add.join(', '));}catch(e){}
   setTimeout(()=>{try{renderCats();}catch(e){}try{renderGrid();}catch(e){}toast('Se agregaron '+add.length+' producto'+(add.length>1?'s':'')+' nuevo'+(add.length>1?'s':'')+' del menú: '+add.slice(0,4).join(', ')+(add.length>4?'…':''));},1200);}
-if(S.get('catver','')!==CATALOG_VERSION){S.set('catver',CATALOG_VERSION);addNewMenuProds();}
+/* se revisa en cada apertura: una tablet que ya vio esta versión del catálogo antes (v21) también recibe lo que le falte */
+if(S.get('catver','')!==CATALOG_VERSION)S.set('catver',CATALOG_VERSION);
+addNewMenuProds();
 
 /* ================= PEDIDOS DESDE EL MENÚ DIGITAL =================
    El menú (jonarom2.github.io/AromaAcafe) publica el pedido en un canal de ntfy.sh;
