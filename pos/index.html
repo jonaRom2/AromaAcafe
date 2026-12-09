@@ -1240,7 +1240,7 @@ $('cbCli').addEventListener('click',e=>{if(e.target.id!=='cbGift')return;const l
   if(Object.values(CBU).includes(l.id))return toast('Ya se aplicó la bebida gratis de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 Bebida gratis aplicada: '+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v21',APPDATE='08/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='v22',APPDATE='08/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['cortesia','Cortesía (100%)'],['otro','Otro monto']];
 function firstDrink(o){return o.items.find(i=>{const p=prod(i.pid);return p&&!['croissants','tortas','postres','grano','combos'].includes(p.cat);});}
@@ -2406,7 +2406,14 @@ $('reseed').onclick=()=>{if(!confirm('¿Volver a cargar productos y precios del 
 $('wipe').onclick=()=>{if(!confirm('¿Borrar TODO el historial de ventas y cierres? No se puede deshacer.'))return;if(prompt('Escriba BORRAR para confirmar')!=='BORRAR')return;VENTAS=[];CIERRES=[];VCTR=1;S.set('ventas',[]);S.set('cierres',[]);S.set('vctr',1);log('Borrar historial','ventas y cierres');toast('Historial borrado');};
 
 /* aviso si el menú trae una versión nueva del catálogo */
-if(S.get('catver','')!==CATALOG_VERSION){S.set('catver',CATALOG_VERSION);if(S.get('catalogo2',null))setTimeout(()=>toast('Hay productos nuevos del menú: Admin → "Volver a cargar catálogo"'),1500);}
+/* productos nuevos del menú: se agregan solos al catálogo guardado, sin tocar precios, recetas ni agotados */
+function addNewMenuProds(){const c=S.get('catalogo2',null);if(!c)return;const have=new Set(c.map(p=>p.id));const add=[];
+  MENU_PRODS.forEach((m,k)=>{if(have.has(m.id))return;const n=JSON.parse(JSON.stringify(m));
+    let pos=c.length;for(let j=k-1;j>=0;j--){const q=c.findIndex(x=>x.id===MENU_PRODS[j].id);if(q>-1){pos=q+1;break;}}
+    c.splice(pos,0,n);add.push(n.name);});
+  if(!add.length)return;S.set('catalogo2',c);CAT=c;try{log('Productos nuevos del menú',add.join(', '));}catch(e){}
+  setTimeout(()=>{try{renderCats();}catch(e){}try{renderGrid();}catch(e){}toast('Se agregaron '+add.length+' producto'+(add.length>1?'s':'')+' nuevo'+(add.length>1?'s':'')+' del menú: '+add.slice(0,4).join(', ')+(add.length>4?'…':''));},1200);}
+if(S.get('catver','')!==CATALOG_VERSION){S.set('catver',CATALOG_VERSION);addNewMenuProds();}
 
 /* ================= PEDIDOS DESDE EL MENÚ DIGITAL =================
    El menú (jonarom2.github.io/AromaAcafe) publica el pedido en un canal de ntfy.sh;
