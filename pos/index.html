@@ -1240,7 +1240,7 @@ $('cbCli').addEventListener('click',e=>{if(e.target.id!=='cbGift')return;const l
   if(Object.values(CBU).includes(l.id))return toast('Ya se aplicó la bebida gratis de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 Bebida gratis aplicada: '+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v23',APPDATE='08/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='v24',APPDATE='09/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['cortesia','Cortesía (100%)'],['otro','Otro monto']];
 function firstDrink(o){return o.items.find(i=>{const p=prod(i.pid);return p&&!['croissants','tortas','postres','grano','combos'].includes(p.cat);});}
@@ -2450,7 +2450,7 @@ function renderWebChip(){const n=WEBQ.length;$('webChip').hidden=!n;$('webTxt').
 $('webChip').onclick=()=>{renderWeb();openM('mWeb');};
 function webItems(m){return (m.items||[]).slice(0,40).map(x=>{const p=prod(x.pid),q=Math.max(1,Math.min(50,x.qty|0)),si=p&&p.sizes?Math.min(Math.max(0,x.si|0),p.sizes.length-1):0;
   const unit=p?(p.sizes?p.sizes[si].price:p.price):(+x.price||0);const det=[];
-  if(p&&p.sizes){const s=p.sizes[si];det.push(s.label+(s.sub?' '+s.sub:''));}if(p&&p.flavors&&x.flavor)det.push(x.flavor);const temp=p&&isHot(p)&&(x.temp==='Extra caliente'||x.temp==='Tibia')?x.temp:'';if(temp)det.push(temp);
+  if(p&&p.sizes){const s=p.sizes[si];det.push(s.label+(s.sub?' '+s.sub:''));}if(p&&p.flavors&&x.flavor)det.push(x.flavor);const temp=p&&isHot(p)&&(x.temp==='Extra caliente'||x.temp==='Tibia')?x.temp:'';if(temp)det.push(temp);if(x.decaf)det.unshift('DESCAFEINADO');
   return {uid:uid(),pid:p?p.id:'x-'+uid(),nombre:p?p.name:String(x.name||'Producto'),icono:p?emoji(p):'🧾',detalle:p?det.join(', '):String(x.detail||''),tamano:p&&p.sizes?p.sizes[si].label:'',
     leche:p&&p.milk?(x.milk==='Deslactosada'?'Deslactosada':'Entera'):'',notas:'',qty:q,precioU:unit,total:unit*q,estado:'nuevo',si,flavor:p&&p.flavors?(p.flavors.includes(x.flavor)?x.flavor:p.flavors[0]):'',grams:0,cafeId:'',temp,web:m.oid,_ok:!!p};});}
 function renderWeb(){if(!WEBQ.length){$('webBody').innerHTML='<p class="muted">No hay pedidos pendientes del menú.</p>';return;}
