@@ -448,7 +448,7 @@ tr.anul td{opacity:.5;text-decoration:line-through;}
 .split-bar .btn{margin-left:auto;}
 .chip-top.web{background:#1f8f4e;color:#fff;animation:pulseB 1.2s infinite;}
 .tmp{display:inline-block;font-weight:900;border-radius:10px;padding:2px 8px;font-size:.76rem;margin-left:4px;vertical-align:middle;}
-.tmp.hot{background:#b3261e;color:#fff;}.tmp.warm{background:#e8eef7;color:#24456e;}
+.tmp.hot{background:#b3261e;color:#fff;}.tmp.decaf{background:#2b2350;color:#f3dd9a;}.tmp.warm{background:#e8eef7;color:#24456e;}
 .tag.chg{background:#fdf0d8;color:#8a5a00;}.tag.web{background:#e3f3e8;color:#1f6f3d;}
 .ti .r2 .ed{color:var(--ink2);font-weight:800;}
 .web-card{border:1.5px solid var(--line2);border-radius:14px;padding:12px 14px;margin-bottom:12px;background:#fff;}
@@ -996,10 +996,13 @@ const NOTE_CHIPS=['Sin azúcar','Poco azúcar','Poco hielo','Sin hielo','Sin cre
 const TEMPS=[['','Normal'],['Extra caliente','🔥 Extra caliente'],['Tibia','Tibia (para niños)']];
 function isHot(p){if(!p)return false;if(p.cat==='calientes'||p.id==='matcha-latte')return true;
   if(p.cat==='combos'&&p.includes){const t=p.includes.join(' ').toLowerCase();return /(americano|latte|capuchino|olla|chocolate|moka|caliente)/.test(t)&&!/frapp/.test(t);}return false;}
+const DECAF_IDS=new Set(['espresso','americano','latte','latte-caramelo','capuchino','cafe-moka','frappe-oreo','frappe-moka','frappe-clasico','frappe-caramelo','frappe-cajeta','espresso-tonico','iced-latte','iced-americano','iced-moka','affogato','combo-torta-americano','desayuno-expres','desayuno-completo','tarde-de-antojo','cafe-y-pastel','combo-estudiante','combo-frappe']);
+function canDecaf(p){return !!p&&(!!p.decaf||DECAF_IDS.has(p.id));}
+function decafTag(i){return i&&i.decaf?'<span class="tmp decaf">🌙 DESCAFEINADO</span>':'';}
 function tmpTag(t){return t==='Extra caliente'?'<span class="tmp hot">🔥 EXTRA CALIENTE</span>':t==='Tibia'?'<span class="tmp warm">TIBIA</span>':'';}
 function openProd(p,ed){
   const it=ed||null;
-  MP={p,qty:it?it.qty:1,size:it?(it.si||0):0,milk:it&&it.leche?it.leche:'Entera',flavor:p.flavors?(it&&it.flavor?it.flavor:p.flavors[0]):null,notes:[],grano:it&&it.cafeId?it.cafeId:cafeUsoId(),temp:it?(it.temp||''):'',edit:it?it.uid:null};
+  MP={p,qty:it?it.qty:1,size:it?(it.si||0):0,milk:it&&it.leche?it.leche:'Entera',flavor:p.flavors?(it&&it.flavor?it.flavor:p.flavors[0]):null,notes:[],grano:it&&it.cafeId?it.cafeId:cafeUsoId(),temp:it?(it.temp||''):'',decaf:it?(!!it.decaf||/DESCAFEINADO/.test(it.detalle||'')):false,edit:it?it.uid:null};
   let free='';if(it&&it.notas)it.notas.split(', ').forEach(n=>{if(NOTE_CHIPS.includes(n))MP.notes.push(n);else if(n==='Extra caliente'||n==='Tibio'||n==='Tibia'){if(!MP.temp)MP.temp=n==='Extra caliente'?n:'Tibia';}else if(n)free+=(free?', ':'')+n;});
   $('mpName').textContent=p.name;$('mpSub').textContent=[catName(p.cat),p.oz,p.tag].filter(Boolean).join(' · ');
   let h='';
@@ -1008,6 +1011,7 @@ function openProd(p,ed){
     '<div class="frm"><label>Gramos<input id="mpGr" type="number" min="0" value="250"></label><label>Precio $<input id="mpPrice" type="number" min="0" placeholder="$"></label></div>';}
   if(p.sizes)h+='<div class="og"><h4>Tamaño</h4><div class="opts" data-g="size">'+p.sizes.map((s,k)=>'<button class="op'+(k===MP.size?' on':'')+'" data-v="'+k+'">'+esc(s.label)+'<small>'+(s.sub||'')+' · '+money(s.price)+'</small></button>').join('')+'</div></div>';
   if(p.flavors)h+='<div class="og"><h4>'+esc(p.flavorTitle||'Sabor')+'</h4><div class="opts" data-g="flavor">'+p.flavors.map((f,k)=>'<button class="op'+(f===MP.flavor?' on':'')+'" data-v="'+esc(f)+'">'+esc(f)+'</button>').join('')+'</div></div>';
+  if(canDecaf(p))h+='<div class="og"><h4>☕ Café</h4><div class="opts" data-g="decaf">'+[['0','☕ Normal'],['1','🌙 Descafeinado']].map(([v,l])=>'<button class="op'+((v==='1')===MP.decaf?' on':'')+'" data-v="'+v+'">'+l+'</button>').join('')+'</div></div>';
   if(p.milk)h+='<div class="og"><h4>Leche</h4><div class="opts" data-g="milk">'+['Entera','Deslactosada'].map((m,k)=>'<button class="op'+(m===MP.milk?' on':'')+'" data-v="'+m+'">🥛 '+m+'</button>').join('')+'</div></div>';
   if(isHot(p))h+='<div class="og"><h4>🌡️ Temperatura</h4><div class="opts" data-g="temp">'+TEMPS.map(([v,l])=>'<button class="op'+(v===MP.temp?' on':'')+'" data-v="'+v+'">'+l+'</button>').join('')+'</div></div>';
   if(!p.ask&&!['croissants','tortas','postres'].includes(p.cat))h+='<div class="og"><h4>Indicaciones</h4><div class="chips" data-g="notes">'+NOTE_CHIPS.map(c=>'<button class="ch'+(MP.notes.includes(c)?' on':'')+'" data-v="'+c+'">'+c+'</button>').join('')+'</div></div>';
@@ -1022,7 +1026,7 @@ $('mpBody').addEventListener('click',e=>{
   if(b){const g=b.parentElement.dataset.g;
     if(g==='notes'){b.classList.toggle('on');const v=b.dataset.v;MP.notes=MP.notes.includes(v)?MP.notes.filter(x=>x!==v):MP.notes.concat(v);}
     else{b.parentElement.querySelectorAll('.op').forEach(x=>x.classList.toggle('on',x===b));
-      if(g==='size')MP.size=+b.dataset.v;if(g==='milk')MP.milk=b.dataset.v;if(g==='temp')MP.temp=b.dataset.v;if(g==='flavor')MP.flavor=b.dataset.v;if(g==='grano')MP.grano=b.dataset.v;}
+      if(g==='size')MP.size=+b.dataset.v;if(g==='milk')MP.milk=b.dataset.v;if(g==='temp')MP.temp=b.dataset.v;if(g==='flavor')MP.flavor=b.dataset.v;if(g==='grano')MP.grano=b.dataset.v;if(g==='decaf')MP.decaf=b.dataset.v==='1';}
     mpUpd();return;}
   if(e.target.id==='mpPair'){const pp=prod(MP.p.pair.id);addItem(pp,{qty:1});e.target.textContent='✓ Agregado';e.target.disabled=true;}
   if(e.target.id==='mpRec')openRecipe(MP.p.id);
@@ -1039,9 +1043,10 @@ $('mpAdd').onclick=()=>{
   if(p.sizes){const s=p.sizes[MP.size];tam=s.label;det.push(s.label+(s.sub?' '+s.sub:''));}
   if(p.flavors)det.push(MP.flavor);
   if(MP.temp&&isHot(p))det.push(MP.temp);
+  const decaf=!!(MP.decaf&&canDecaf(p));if(decaf)det.unshift('DESCAFEINADO');
   let grams=0,cafeId='';if(p.ask){grams=+$('mpGr').value||0;cafeId=MP.grano;const ci=insById(cafeId);det.push(ci?cafeShort(ci):'Café');if(grams)det.push(grams+' g');}
   const notes=MP.notes.slice();const nt=$('mpNote').value.trim();if(nt)notes.push(nt);
-  const f={qty:MP.qty,precioU:unit,detalle:det.join(', '),tamano:tam,leche:p.milk?MP.milk:'',notas:notes.join(', '),si:p.sizes?MP.size:0,flavor:p.flavors?MP.flavor:'',grams,cafeId,temp:isHot(p)?MP.temp:''};
+  const f={qty:MP.qty,precioU:unit,detalle:det.join(', '),tamano:tam,leche:p.milk?MP.milk:'',notas:notes.join(', '),si:p.sizes?MP.size:0,flavor:p.flavors?MP.flavor:'',grams,cafeId,temp:isHot(p)?MP.temp:'',decaf};
   if(MP.edit)editItem(MP.edit,f);else addItem(p,f);
   closeM('mProd');
 };
@@ -1050,7 +1055,7 @@ function addItem(p,o){
   if(!ord){ord=createOrder({tipo:'llevar',cliente:'Mostrador '+(OPEN.filter(x=>x.tipo==='llevar').length+1)});toast('Se creó un pedido para llevar');}
   if(!ord.items.length)ord.creado=Date.now();
   const precioU=o.precioU!=null?o.precioU:(p.sizes?p.sizes[0].price:p.price);
-  const it={uid:uid(),pid:p.id,nombre:p.name,icono:emoji(p),detalle:o.detalle||'',tamano:o.tamano||'',leche:o.leche||'',notas:o.notas||'',qty:o.qty||1,precioU,total:precioU*(o.qty||1),estado:'nuevo',si:o.si||0,flavor:o.flavor||'',grams:o.grams||0,cafeId:o.cafeId||'',temp:o.temp||''};
+  const it={uid:uid(),pid:p.id,nombre:p.name,icono:emoji(p),detalle:o.detalle||'',tamano:o.tamano||'',leche:o.leche||'',notas:o.notas||'',qty:o.qty||1,precioU,total:precioU*(o.qty||1),estado:'nuevo',si:o.si||0,flavor:o.flavor||'',grams:o.grams||0,cafeId:o.cafeId||'',temp:o.temp||'',decaf:!!o.decaf};
   const same=ord.items.find(i=>i.estado==='nuevo'&&i.pid===it.pid&&i.detalle===it.detalle&&i.leche===it.leche&&i.notas===it.notas&&i.precioU===it.precioU);
   if(same){same.qty+=it.qty;same.total=same.qty*same.precioU;}else ord.items.push(it);
   TKID=ord.id;TKX=false;saveOpen();renderTicket();renderOrders();const tb=$('tkTog');if(tb){tb.classList.remove('bump');void tb.offsetWidth;tb.classList.add('bump');}
@@ -1240,7 +1245,7 @@ $('cbCli').addEventListener('click',e=>{if(e.target.id!=='cbGift')return;const l
   if(Object.values(CBU).includes(l.id))return toast('Ya se aplicó la bebida gratis de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 Bebida gratis aplicada: '+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v24',APPDATE='09/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='v25',APPDATE='09/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['cortesia','Cortesía (100%)'],['otro','Otro monto']];
 function firstDrink(o){return o.items.find(i=>{const p=prod(i.pid);return p&&!['croissants','tortas','postres','grano','combos'].includes(p.cat);});}
@@ -1376,7 +1381,7 @@ function renderBarra(){
   $('bcols').innerHTML=L.map(o=>{const its=o.items.filter(i=>i.estado!=='nuevo').sort((a,b)=>(a.estado==='listo')-(b.estado==='listo')||(a.enviado||0)-(b.enviado||0));const done=its.every(i=>i.estado==='listo');const age=minsAgo(pendSince(o));
     return '<div class="bcard'+(done?' done':'')+'"><div class="bh"><div><b>'+esc(o.tipo==='mesa'?'🪑 Mesa '+o.mesa:(o.tipo==='wa'?'💬 ':'🥡 ')+(o.cliente||'Sin nombre'))+'</b>'+(o.recoge?'<div class="muted" style="font-size:.82rem">Recoge: '+esc(o.recoge)+'</div>':'')+'</div><span class="age'+(age>=CFG.late&&!done?' late':'')+'">'+age+' min</span></div>'+
       (o.nota?'<div class="bi"><span>📝</span><span class="t" style="font-size:.9rem">'+esc(o.nota)+'</span></div>':'')+
-      its.map(i=>'<div class="bi'+(i.estado==='listo'?' ok':'')+'"><input type="checkbox" data-ready="'+o.id+'|'+i.uid+'"'+(i.estado==='listo'?' checked':'')+'><div class="t"><b>'+qtxt(i.qty)+'× '+esc(i.nombre)+'</b>'+tmpTag(i.temp)+(i.cambio&&i.estado==='barra'?' <span class="tag chg">✏️ Cambio</span>':(i.enviado&&o.enviado&&i.enviado-o.enviado>30000)?' <span class="tag inbar">➕ Agregado</span>':'')+(i.web?' <span class="tag web">📱 Menú</span>':'')+
+      its.map(i=>'<div class="bi'+(i.estado==='listo'?' ok':'')+'"><input type="checkbox" data-ready="'+o.id+'|'+i.uid+'"'+(i.estado==='listo'?' checked':'')+'><div class="t"><b>'+qtxt(i.qty)+'× '+esc(i.nombre)+'</b>'+decafTag(i)+tmpTag(i.temp)+(i.cambio&&i.estado==='barra'?' <span class="tag chg">✏️ Cambio</span>':(i.enviado&&o.enviado&&i.enviado-o.enviado>30000)?' <span class="tag inbar">➕ Agregado</span>':'')+(i.web?' <span class="tag web">📱 Menú</span>':'')+
         (i.detalle||i.leche?'<div class="muted" style="font-size:.85rem">'+esc([i.detalle,i.leche?'Leche '+i.leche.toLowerCase():''].filter(Boolean).join(' · '))+'</div>':'')+(i.notas?'<div style="font-size:.85rem;color:var(--gold2);font-weight:700">📝 '+esc(i.notas)+'</div>':'')+'</div>'+
         ((RECIPES[i.pid]||(prod(i.pid)||{}).receta)?'<button class="rb" data-rec="'+i.pid+'">📖 Receta</button>':'')+'</div>').join('')+
       '<div class="bf"><button class="btn b-ok b-sm" data-all="'+o.id+'" style="flex:1"'+(done?' disabled':'')+'>✓ Todo listo</button></div></div>';}).join('');
@@ -2450,15 +2455,15 @@ function renderWebChip(){const n=WEBQ.length;$('webChip').hidden=!n;$('webTxt').
 $('webChip').onclick=()=>{renderWeb();openM('mWeb');};
 function webItems(m){return (m.items||[]).slice(0,40).map(x=>{const p=prod(x.pid),q=Math.max(1,Math.min(50,x.qty|0)),si=p&&p.sizes?Math.min(Math.max(0,x.si|0),p.sizes.length-1):0;
   const unit=p?(p.sizes?p.sizes[si].price:p.price):(+x.price||0);const det=[];
-  if(p&&p.sizes){const s=p.sizes[si];det.push(s.label+(s.sub?' '+s.sub:''));}if(p&&p.flavors&&x.flavor)det.push(x.flavor);const temp=p&&isHot(p)&&(x.temp==='Extra caliente'||x.temp==='Tibia')?x.temp:'';if(temp)det.push(temp);if(x.decaf)det.unshift('DESCAFEINADO');
+  if(p&&p.sizes){const s=p.sizes[si];det.push(s.label+(s.sub?' '+s.sub:''));}if(p&&p.flavors&&x.flavor)det.push(x.flavor);const temp=p&&isHot(p)&&(x.temp==='Extra caliente'||x.temp==='Tibia')?x.temp:'';if(temp)det.push(temp);if(x.decaf&&p&&canDecaf(p))det.unshift('DESCAFEINADO');
   return {uid:uid(),pid:p?p.id:'x-'+uid(),nombre:p?p.name:String(x.name||'Producto'),icono:p?emoji(p):'🧾',detalle:p?det.join(', '):String(x.detail||''),tamano:p&&p.sizes?p.sizes[si].label:'',
-    leche:p&&p.milk?(x.milk==='Deslactosada'?'Deslactosada':'Entera'):'',notas:'',qty:q,precioU:unit,total:unit*q,estado:'nuevo',si,flavor:p&&p.flavors?(p.flavors.includes(x.flavor)?x.flavor:p.flavors[0]):'',grams:0,cafeId:'',temp,web:m.oid,_ok:!!p};});}
+    leche:p&&p.milk?(x.milk==='Deslactosada'?'Deslactosada':'Entera'):'',notas:'',qty:q,precioU:unit,total:unit*q,estado:'nuevo',si,flavor:p&&p.flavors?(p.flavors.includes(x.flavor)?x.flavor:p.flavors[0]):'',grams:0,cafeId:'',temp,decaf:!!(x.decaf&&p&&canDecaf(p)),web:m.oid,_ok:!!p};});}
 function renderWeb(){if(!WEBQ.length){$('webBody').innerHTML='<p class="muted">No hay pedidos pendientes del menú.</p>';return;}
   $('webBody').innerHTML=WEBQ.slice().sort((a,b)=>(a.ts||0)-(b.ts||0)).map(m=>{const its=webItems(m),tot=its.reduce((s,i)=>s+i.total,0);
     const ex=+m.mesa&&OPEN.find(x=>x.tipo==='mesa'&&x.mesa===+m.mesa&&x.items.length);
     return '<div class="web-card"><div class="wh"><b>'+webWhere(m)+'</b><span class="wm">'+agoTxt(m.ts||m.rx)+' · folio '+esc(m.oid)+(m.test?' · PRUEBA':'')+'</span></div>'+
       '<div style="margin-top:4px">👤 <b>'+esc(m.nombre||'Sin nombre')+'</b> · 💳 '+(m.pago==='dimo'?'Transferencia DiMo':m.pago==='tarjeta'?'Tarjeta':'Paga en mostrador')+'</div>'+
-      '<ul>'+its.map(i=>'<li><b>'+qtxt(i.qty)+'×</b> '+esc(i.nombre)+(i.detalle||i.leche?' <span class="muted">('+esc([i.detalle,i.leche?'leche '+i.leche.toLowerCase():''].filter(Boolean).join(', '))+')</span>':'')+tmpTag(i.temp)+(i._ok?'':' <span class="tag off">No está en el catálogo</span>')+' — '+money(i.total)+'</li>').join('')+'</ul>'+
+      '<ul>'+its.map(i=>'<li><b>'+qtxt(i.qty)+'×</b> '+esc(i.nombre)+(i.detalle||i.leche?' <span class="muted">('+esc([i.detalle,i.leche?'leche '+i.leche.toLowerCase():''].filter(Boolean).join(', '))+')</span>':'')+decafTag(i)+tmpTag(i.temp)+(i._ok?'':' <span class="tag off">No está en el catálogo</span>')+' — '+money(i.total)+'</li>').join('')+'</ul>'+
       (m.nota?'<div class="note" style="margin:4px 0">📝 '+esc(m.nota)+'</div>':'')+
       '<div style="font-weight:900">Total: '+money(tot)+(m.total&&Math.abs(m.total-tot)>.5?' <span class="muted" style="font-weight:400">(el menú decía '+money(m.total)+')</span>':'')+'</div>'+
       (ex?'<div class="wm" style="margin-top:4px">Se agrega a la cuenta abierta de Mesa '+m.mesa+' ('+money(oTotal(ex))+').</div>':'')+
