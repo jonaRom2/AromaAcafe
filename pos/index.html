@@ -474,7 +474,12 @@ tr.anul td{opacity:.5;text-decoration:line-through;}
 .step .n{flex:0 0 30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;}
 .step .bd{flex:1;}.step .bd .btn{width:100%;}.step .bd p{font-size:.8rem;color:var(--muted);margin-top:4px;}
 .cl-r{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px dashed var(--line);}
-.cl-r .nm{flex:1 1 200px;}.cl-r .nm small{display:block;color:var(--muted);font-size:.8rem;}
+.cl-r .nm{flex:1 1 200px;}
+.cli-res{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
+.cli-op{display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-align:left;width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);font:inherit;color:inherit;cursor:pointer;}
+.cli-op:active{transform:scale(.99);}.cli-op .nm{flex:1 1 160px;}.cli-op .nm b{display:block;font-weight:900;}.cli-op .nm small{color:var(--muted);font-size:.8rem;}
+.cli-op.new{border-style:dashed;background:transparent;font-weight:700;}
+.cli-hint{font-size:.82rem;color:var(--muted);margin-top:6px;}.cl-r .nm small{display:block;color:var(--muted);font-size:.8rem;}
 .wa-btn{background:#1f8f4e!important;color:#fff!important;border-color:#1f8f4e!important;}
 .note{background:var(--warnbg);color:#6b4410;border-radius:12px;padding:10px 12px;font-size:.88rem;margin-top:10px;}
 .cobro-tot{display:flex;justify-content:space-between;align-items:baseline;background:var(--ink);color:#fff;border-radius:14px;padding:14px 16px;margin:10px 0;}
@@ -644,8 +649,8 @@ body.tk-vis #goTicket{display:none!important;}
 
 <div class="mod" id="mPay"><div class="mbox"><div class="mh"><div><h2>Cobrar</h2><div class="sub" id="cbSub"></div></div><button class="cl" data-close>×</button></div>
   <div class="mb"><div class="lines" id="cbLines"></div><div id="cbSplit"></div>
-    <div class="og" style="margin-top:14px"><h4>👤 WhatsApp del cliente <span class="muted" style="font-weight:400">· opcional, para sus sellos y su comprobante</span></h4>
-      <div class="telw"><span class="cc">+52</span><input id="cbTel" type="tel" inputmode="numeric" maxlength="12" placeholder="238 123 4567" autocomplete="off"></div><div id="cbCli"></div></div>
+    <div class="og" style="margin-top:14px"><h4>👤 Cliente <span class="muted" style="font-weight:400">· busque por nombre o número de WhatsApp, para sus sellos y su comprobante</span></h4>
+      <div class="telw"><span class="cc" id="cbCc">🔍</span><input id="cbTel" type="text" maxlength="40" placeholder="Nombre o número" autocomplete="off" autocapitalize="words" spellcheck="false"></div><div id="cbCli"></div></div>
     <div class="og" id="cbPromoG" style="margin-top:14px"><div class="prm-h"><h4>🎁 Promociones</h4><small>1 producto por persona</small></div><div id="cbPromo"></div><div class="prm-sum" id="cbPromoSum"></div></div>
     <div class="og" style="margin-top:14px"><h4>Otro descuento</h4><div class="opts" id="cbDesc"></div><div id="cbDescOtro" hidden style="margin-top:8px;display:grid;grid-template-columns:120px 1fr;gap:8px"><input id="cbDescAmt" type="number" min="0" placeholder="$"><input id="cbDescWhy" placeholder="Motivo"></div></div>
     <div class="cobro-tot"><span>TOTAL</span><b id="cbTot">$0</b></div>
@@ -770,9 +775,9 @@ body.tk-vis #goTicket{display:none!important;}
   </div>
   <div class="mf"><button class="btn b-line" data-close>Cerrar</button></div></div></div>
 
-<div class="mod" id="mClis"><div class="mbox wide"><div class="mh"><div><h2>👥 Clientes</h2><div class="sub">Sellos de lealtad por número de WhatsApp</div></div><button class="cl" data-close>×</button></div>
-  <div class="mb"><input id="clQ" type="search" placeholder="Buscar por nombre o número…" style="margin-bottom:10px"><div id="clList"></div></div>
-  <div class="mf"><button class="btn b-line" data-close>Cerrar</button></div></div></div>
+<div class="mod" id="mClis"><div class="mbox wide"><div class="mh"><div><h2>👥 Clientes</h2><div class="sub">Sellos de lealtad por nombre o número de WhatsApp</div></div><button class="cl" data-close>×</button></div>
+  <div class="mb"><input id="clQ" type="search" placeholder="Buscar por nombre o número…" style="margin-bottom:10px"><div id="clNew"></div><div id="clList"></div></div>
+  <div class="mf"><button class="btn b-line" id="clAdd">➕ Agregar cliente</button><button class="btn b-line" data-close>Cerrar</button></div></div></div>
 
 <div class="mod" id="mProv"><div class="mbox" style="max-width:460px"><div class="mh"><div><h2 id="pvTitle">Proveedor</h2></div><button class="cl" data-close>×</button></div>
   <div class="mb"><div class="og"><h4>Nombre</h4><input id="pvName" placeholder="Ej. Insoluble, Walmart, Mielísima"></div>
@@ -1130,7 +1135,7 @@ $('mMove').addEventListener('click',e=>{const o=cur();if(!o)return;
   const j=e.target.closest('[data-join]');if(j){const t=OPEN.find(x=>x.id===j.dataset.join);if(!t)return;const from=oLabel(o);
     t.items.push(...o.items);t.creado=Math.min(t.creado,o.creado);
     if(o.cliente&&!/^Mostrador \d+$/.test(o.cliente)&&o.cliente!==t.cliente)t.cliente=/^Mostrador \d+$/.test(t.cliente||'')||!t.cliente?o.cliente:t.cliente+' y '+o.cliente;
-    if(o.nota)t.nota=[t.nota,o.nota].filter(Boolean).join(' · ');if(o.tel&&!t.tel)t.tel=o.tel;if(o.enviado)t.enviado=Math.min(t.enviado||o.enviado,o.enviado);
+    if(o.nota)t.nota=[t.nota,o.nota].filter(Boolean).join(' · ');if((o.tel||o.cli)&&!t.tel&&!t.cli){t.tel=o.tel||'';t.cli=o.cli||'';}if(o.enviado)t.enviado=Math.min(t.enviado||o.enviado,o.enviado);
     if(o.webIds)t.webIds=(t.webIds||[]).concat(o.webIds);t.juntas=(t.juntas||[]).concat(o.juntas||[],from);
     log('Juntar cuentas',from+' → '+oLabel(t)+' · '+money(oTotal(t)));OPEN=OPEN.filter(x=>x!==o);curId=t.id;TKID=null;saveOpen();closeM('mMove');renderPed();toast('🤝 '+from+' se juntó con '+oLabel(t)+' · total '+money(oTotal(t)));return;}
   const m=e.target.closest('[data-mv]');if(m){const from=oLabel(o),v=m.dataset.mv;
@@ -1212,7 +1217,25 @@ $('cbPromo').addEventListener('click',e=>{const b=e.target.closest('.prm-b');if(
   CBU[b.dataset.u]=CBU[b.dataset.u]===b.dataset.p?undefined:b.dataset.p;if(!CBU[b.dataset.u])delete CBU[b.dataset.u];
   promoAuth=false;renderPromo();cbUpd();});
 /* ---------- CLIENTES (sellos por WhatsApp) ---------- */
-let CLIS=S.get('clientes',{});const saveClis=()=>S.set('clientes',CLIS);
+let CLIS=S.get('clientes',{});Object.keys(CLIS).forEach(k=>{CLIS[k].id=k;if(CLIS[k].tel==null)CLIS[k].tel='';});const saveClis=()=>S.set('clientes',CLIS);
+const cliKey=v=>v&&(v.cli||v.tel)||'';const isTel=k=>/^\d{10}$/.test(k||'');
+function cliFind(raw,lim){const q=norm(raw||''),qd=String(raw||'').replace(/\D/g,''),hasL=/[a-zñ]/i.test(q);
+  const L=Object.values(CLIS).filter(c=>hasL?q.split(/\s+/).every(w=>norm(c.nombre||'').includes(w)):(qd.length>=3&&c.tel.includes(qd)));
+  const sc=c=>hasL?(norm(c.nombre||'').startsWith(q)?2:norm(c.nombre||'').split(/\s+/).some(w=>w.startsWith(q.split(/\s+/)[0]))?1:0):(c.tel.startsWith(qd)?1:0);
+  return L.sort((a,b)=>sc(b)-sc(a)||(b.ultima||0)-(a.ultima||0)).slice(0,lim||6);}
+function cliTelTxt(c){return c.tel?'+52 '+fmtTel(c.tel):'Sin número';}
+/* une el cliente "from" dentro de "to" (mismo cliente registrado dos veces) */
+function cliMerge(from,to){const a=CLIS[from],b=CLIS[to];if(!a||!b||from===to)return;
+  b.sellos+=a.sellos;b.visitas+=a.visitas;b.canjes=(b.canjes||0)+(a.canjes||0);b.gasto=Math.round((b.gasto+a.gasto)*100)/100;
+  b.primera=Math.min(b.primera||a.primera||Date.now(),a.primera||b.primera||Date.now());b.ultima=Math.max(b.ultima||0,a.ultima||0);
+  if(a.selloDia&&(!b.selloDia||a.selloDia>b.selloDia))b.selloDia=a.selloDia;if(!b.nombre)b.nombre=a.nombre;
+  delete CLIS[from];VENTAS.forEach(v=>{if(v.cli===from){v.cli=to;if(isTel(to)&&!v.tel)v.tel=to;}});OPEN.forEach(o=>{if(o.cli===from)o.cli=to;});
+  log('Unir clientes',(a.nombre||from)+' → '+(b.nombre||fmtTel(to)));}
+/* agrega número a un cliente que estaba solo con nombre; si ese número ya existe, los une */
+function cliAttachTel(key,tel){const c=CLIS[key];if(!c||!isTel(tel))return null;if(key===tel)return tel;
+  if(CLIS[tel]){cliMerge(key,tel);saveClis();S.set('ventas',VENTAS);saveOpen();return tel;}
+  delete CLIS[key];c.id=tel;c.tel=tel;CLIS[tel]=c;VENTAS.forEach(v=>{if(v.cli===key){v.cli=tel;if(!v.tel)v.tel=tel;}});OPEN.forEach(o=>{if(o.cli===key)o.cli=tel;});
+  saveClis();S.set('ventas',VENTAS);saveOpen();log('Cliente',(c.nombre||'Cliente')+' · número agregado '+fmtTel(tel));return tel;}
 function cleanTel(v){let t=String(v||'').replace(/\D/g,'');if(t.length===13&&t.startsWith('521'))t=t.slice(3);else if(t.length===12&&t.startsWith('52'))t=t.slice(2);return t;}
 function fmtTel(t){t=cleanTel(t);return t.length===10?t.replace(/(\d{3})(\d{3})(\d{4})/,'$1 $2 $3'):t;}
 function telInput(el){const t=String(el.value).replace(/\D/g,'').slice(0,10);const f=t.replace(/(\d{3})(\d{0,3})(\d{0,4}).*/,(m,a,b,c)=>[a,b,c].filter(Boolean).join(' '));if(el.value!==f)el.value=f;return t;}
@@ -1222,30 +1245,52 @@ function dots(n,m){n=Math.max(0,n);const k=Math.min(n,m);return '<span class="do
 function stx(t,m){return t>=m?m+' de '+m+(t>m?' +'+(t-m):''):t+' de '+m;}
 function genName(n){return !n||/^(Mostrador|Mesa|Para llevar|Sin nombre)\b/i.test(n);}
 function dayOf(ts){const d=new Date((ts||Date.now())-new Date().getTimezoneOffset()*60000);return d.toISOString().slice(0,10);}
-function cliApply(v,tel,nombre){if(!tel||v.tel)return;const l=loyal(),m=meta();const red=v.promos?(v.promos.find(g=>l&&g.id===l.id)||{n:0}).n:0;
-  const c=CLIS[tel]=CLIS[tel]||{tel,nombre:'',sellos:0,canjes:0,visitas:0,gasto:0,primera:v.ts};
+function cliApply(v,tel,nombre){if(!tel||v.tel||v.cli)return;const l=loyal(),m=meta();const red=v.promos?(v.promos.find(g=>l&&g.id===l.id)||{n:0}).n:0;
+  const c=CLIS[tel]=CLIS[tel]||{id:tel,tel:isTel(tel)?tel:'',nombre:'',sellos:0,canjes:0,visitas:0,gasto:0,primera:v.ts};
   const dia=dayOf(v.ts);if(v.sellos&&c.selloDia===dia){v.sellos=0;v.selloYaHoy=true;}if(v.sellos)c.selloDia=dia;
-  if(nombre&&!genName(nombre))c.nombre=nombre;c.visitas++;c.gasto=Math.round((c.gasto+v.total)*100)/100;c.ultima=v.ts;
+  if(nombre&&!genName(nombre)&&!c.nombre)c.nombre=nombre;c.visitas++;c.gasto=Math.round((c.gasto+v.total)*100)/100;c.ultima=v.ts;
   v.selloAntes=c.sellos;c.sellos=Math.max(0,c.sellos-red*m+(v.sellos||0));c.canjes+=red;
-  v.tel=tel;v.selloTot=c.sellos;v.selloMeta=m;v.selloCanje=red||undefined;saveClis();S.set('ventas',VENTAS);log('Cliente',fmtTel(tel)+' · '+c.sellos+'/'+m+' sellos');}
-function cliRevert(v){const c=v.tel&&CLIS[v.tel];if(!c||v.selloAntes==null)return;const m=v.selloMeta||meta();
+  v.cli=tel;if(c.tel)v.tel=c.tel;v.selloTot=c.sellos;v.selloMeta=m;v.selloCanje=red||undefined;saveClis();S.set('ventas',VENTAS);log('Cliente',(c.nombre||'Cliente')+(c.tel?' '+fmtTel(c.tel):' (sin número)')+' · '+c.sellos+'/'+m+' sellos');}
+function cliRevert(v){const c=CLIS[cliKey(v)];if(!c||v.selloAntes==null)return;const m=v.selloMeta||meta();
   c.sellos=Math.max(0,c.sellos-(v.sellos||0)+(v.selloCanje||0)*m);if(v.sellos&&c.selloDia===dayOf(v.ts))delete c.selloDia;c.canjes=Math.max(0,c.canjes-(v.selloCanje||0));c.visitas=Math.max(0,c.visitas-1);c.gasto=Math.round((c.gasto-v.total)*100)/100;saveClis();}
-let CBCLI=null;
-function cbCliRender(){const t=telInput($('cbTel')),o=cur();CBCLI=null;
-  if(o)o.tel=t.length===10?t:'';
-  if(t.length<10){$('cbCli').innerHTML=t.length?'<div class="cli-i">Faltan '+(10-t.length)+' dígitos</div>':'';renderPromo();return;}
-  const c=CLIS[t],m=meta();CBCLI=c||{tel:t,nuevo:true};
-  if(!c)$('cbCli').innerHTML='<div class="cli-i">🆕 Cliente nuevo · se registra al cobrar. Nombre: <input id="cbCliNom" placeholder="Opcional" value="'+esc(o&&!genName(o.cliente)?o.cliente:'')+'"></div>';
-  else{const gift=c.sellos>=m;$('cbCli').innerHTML='<div class="cli-i'+(gift?' gift':'')+'"><b>'+esc(c.nombre||'Cliente')+'</b> '+dots(c.sellos,m)+' <span>'+stx(c.sellos,m)+' sellos · '+c.visitas+' visita(s)'+(c.ultima?' · última '+new Date(c.ultima).toLocaleDateString('es-MX'):'')+'</span>'+
-    (gift?'<span>🎁 ¡Tiene una bebida gratis!</span>'+(o&&o.igual?'<span class="muted" style="font-weight:400">(cóbrela "cada quien lo suyo" para aplicarla)</span>':'<button class="btn b-ok b-sm" id="cbGift">Aplicar bebida gratis</button>'):'')+'</div>';
-    if(o&&genName(o.cliente)&&c.nombre){o.cliente=c.nombre;saveOpen();}}
-  renderPromo();}
-$('cbTel').addEventListener('input',cbCliRender);
-$('cbCli').addEventListener('click',e=>{if(e.target.id!=='cbGift')return;const l=loyal(),o=cur();if(!l||!o)return;
+let CBCLI=null,CBPICK=null;
+function cliCard(c,o){const m=meta(),gift=c.sellos>=m;
+  return '<div class="cli-i'+(gift?' gift':'')+'"><b>'+esc(c.nombre||'Cliente')+'</b> <span class="muted" style="font-weight:400">'+cliTelTxt(c)+'</span> '+dots(c.sellos,m)+' <span>'+stx(c.sellos,m)+' sellos · '+c.visitas+' visita(s)'+(c.ultima?' · última '+new Date(c.ultima).toLocaleDateString('es-MX'):'')+'</span>'+
+    (gift?'<span>🎁 ¡Tiene una bebida gratis!</span>'+(o&&o.igual?'<span class="muted" style="font-weight:400">(cóbrela "cada quien lo suyo" para aplicarla)</span>':'<button class="btn b-ok b-sm" id="cbGift">Aplicar bebida gratis</button>'):'')+
+    '<button class="btn b-line b-sm" id="cbCliX">Cambiar</button></div>';}
+function cliOpts(L){return L.map(c=>'<button type="button" class="cli-op" data-pick="'+esc(c.id)+'"><span class="nm"><b>'+esc(c.nombre||'Sin nombre')+'</b><small>'+cliTelTxt(c)+(c.ultima?' · última '+new Date(c.ultima).toLocaleDateString('es-MX'):'')+'</small></span>'+dots(c.sellos,meta())+' <b>'+c.sellos+'/'+meta()+'</b>'+(c.sellos>=meta()?' 🎁':'')+'</button>').join('');}
+function cbPick(key){const c=CLIS[key],o=cur();if(!c)return;CBPICK={key};if(o){o.cli=key;o.tel=c.tel||'';if(genName(o.cliente)&&c.nombre)o.cliente=c.nombre;saveOpen();}
+  $('cbTel').value=c.nombre||fmtTel(c.tel);cbCliRender();}
+function cbCliRender(){const o=cur(),el=$('cbTel'),raw=el.value;CBCLI=null;
+  const pk=CBPICK&&CBPICK.key&&CLIS[CBPICK.key];
+  if(pk){CBCLI=pk;$('cbCc').textContent=/[a-zñ]/i.test(raw)?'👤':'+52';$('cbCli').innerHTML=cliCard(pk,o);renderPromo();return;}
+  CBPICK=null;const hasL=/[a-zñáéíóúü]/i.test(raw);
+  if(o){o.cli='';o.tel='';}
+  if(!hasL){const t=telInput(el);$('cbCc').textContent=t?'+52':'🔍';
+    if(t.length===10){if(o)o.tel=t;const c=CLIS[t];
+      if(c){CBPICK={key:t};if(o){o.cli=t;if(genName(o.cliente)&&c.nombre)o.cliente=c.nombre;saveOpen();}return cbCliRender();}
+      CBPICK={tel:t,nuevo:true};CBCLI={tel:t,nuevo:true};
+      $('cbCli').innerHTML='<div class="cli-i">🆕 Número nuevo · se registra al cobrar. Nombre: <input id="cbCliNom" placeholder="Opcional" value="'+esc(o&&!genName(o.cliente)?o.cliente:'')+'"></div>';}
+    else if(!t&&o&&!genName(o.cliente)&&cliFind(o.cliente).length){$('cbCli').innerHTML='<div class="cli-hint">¿Es alguno de ellos? (el pedido está a nombre de «'+esc(o.cliente)+'»)</div><div class="cli-res">'+cliOpts(cliFind(o.cliente,4))+'</div>';}
+    else{const L=cliFind(t);$('cbCli').innerHTML=(t.length?'<div class="cli-hint">Faltan '+(10-t.length)+' dígitos'+(L.length?' · o elija uno de estos:':'')+'</div>':'')+(L.length?'<div class="cli-res">'+cliOpts(L)+'</div>':'');}
+    if(o)saveOpen();renderPromo();return;}
+  $('cbCc').textContent='🔍';const nm=raw.trim().replace(/\s+/g,' ');
+  if(norm(nm).length<2){$('cbCli').innerHTML='<div class="cli-hint">Siga escribiendo el nombre…</div>';renderPromo();return;}
+  const L=cliFind(nm);
+  $('cbCli').innerHTML='<div class="cli-res">'+(L.length?cliOpts(L):'<div class="cli-hint">No hay clientes con ese nombre.</div>')+
+    '<button type="button" class="cli-op new" data-newname="1">➕ Registrar a «'+esc(nm)+'» sin número</button></div><div class="cli-hint">Si le da su número, escríbalo aquí mismo para registrarlo con su WhatsApp.</div>';
+  if(o)saveOpen();renderPromo();}
+$('cbTel').addEventListener('input',()=>{CBPICK=null;cbCliRender();});
+$('cbCli').addEventListener('click',e=>{const pb=e.target.closest('[data-pick]');if(pb){cbPick(pb.dataset.pick);return;}
+  if(e.target.closest('[data-newname]')){const nm=$('cbTel').value.trim().replace(/\s+/g,' ');CBPICK={nombre:nm,nuevo:true,sinTel:true};CBCLI={nuevo:true};
+    $('cbCli').innerHTML='<div class="cli-i">🆕 <b>'+esc(nm)+'</b> se registra al cobrar, sin número. Después puede agregarle su WhatsApp en Clientes o al enviarle el comprobante. <button class="btn b-line b-sm" id="cbCliX">Cambiar</button></div>';
+    const o=cur();if(o&&genName(o.cliente)){o.cliente=nm;saveOpen();}renderPromo();return;}
+  if(e.target.id==='cbCliX'){CBPICK=null;const o=cur();if(o){o.cli='';o.tel='';saveOpen();}$('cbTel').value='';cbCliRender();$('cbTel').focus();return;}
+  if(e.target.id!=='cbGift')return;const l=loyal(),o=cur();if(!l||!o)return;
   if(Object.values(CBU).includes(l.id))return toast('Ya se aplicó la bebida gratis de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 Bebida gratis aplicada: '+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v25',APPDATE='09/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='v26',APPDATE='12/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['cortesia','Cortesía (100%)'],['otro','Otro monto']];
 function firstDrink(o){return o.items.find(i=>{const p=prod(i.pid);return p&&!['croissants','tortas','postres','grano','combos'].includes(p.cat);});}
@@ -1265,7 +1310,7 @@ function openPay(){const o=cur();if(!o||!o.items.length)return;
   $('cbDesc').innerHTML=DESCS.map(([v,l])=>'<button class="op'+(v===CB.desc?' on':'')+'" data-v="'+v+'">'+l+'</button>').join('');
   $('cbPay').innerHTML=PAYS.map(([v,l])=>'<button class="op'+(v===CB.pay?' on':'')+'" data-v="'+v+'">'+l+'</button>').join('');
   $('cbDescAmt').value='';$('cbDescWhy').value='';$('cbRec').value='';$('cbDimoOk').checked=false;
-  CB.tip='0';$('cbTipAmt').value='';renderTips();$('cbTel').value=o.tel?fmtTel(o.tel):'';cbCliRender();
+  CB.tip='0';$('cbTipAmt').value='';renderTips();CBPICK=null;if(o.cli&&CLIS[o.cli]){CBPICK={key:o.cli};$('cbTel').value=CLIS[o.cli].nombre||fmtTel(CLIS[o.cli].tel);}else $('cbTel').value=o.tel?fmtTel(o.tel):'';cbCliRender();
   cbUpd();openM('mPay');}
 function cbTotal(){const o=cur();return Math.max(0,oTotal(o)-descAmt(o));}
 const TIPS=[['0','Sin propina'],['10','10 %'],['15','15 %'],['cambio','Dejar el cambio'],['otro','Otro monto']];
@@ -1322,7 +1367,10 @@ $('cbOk').onclick=()=>{
   OPEN=OPEN.filter(x=>x!==o);if(par&&!par.items.length){OPEN=OPEN.filter(x=>x!==par);par=null;}curId=par?par.id:null;SPLIT_NEXT=!!par;saveOpen();closeM('mPay');renderPed();
   const vNew=VENTAS[VENTAS.length-1];
   if(o.part){vNew.parte=o.partLbl;vNew.cuenta=o.parent;vNew.mesaNombre=oLabel(o)+' · '+o.partLbl;S.set('ventas',VENTAS);log('Cuenta dividida',vNew.mesaNombre+' · '+money(vNew.total)+' · '+vNew.pago);}
-  const tel=cleanTel($('cbTel').value);if(tel.length===10){const nm=document.getElementById('cbCliNom');cliApply(vNew,tel,nm&&nm.value.trim()?nm.value.trim():o.cliente);}
+  if(CBPICK){if(CBPICK.key&&CLIS[CBPICK.key])cliApply(vNew,CBPICK.key,o.cliente);
+    else if(CBPICK.tel){const nm=document.getElementById('cbCliNom');cliApply(vNew,CBPICK.tel,nm&&nm.value.trim()?nm.value.trim():o.cliente);}
+    else if(CBPICK.sinTel&&CBPICK.nombre)cliApply(vNew,'n'+Date.now().toString(36),CBPICK.nombre);}
+  CBPICK=null;
   if(vNew.propina)log('Propina',money(vNew.propina)+' · '+vNew.pago+' · ticket #'+vNew.id);if(vNew.descuento)log('Descuento',vNew.motivoDesc+' '+money(vNew.descuento)+' · ticket #'+vNew.id);
   showDone(vNew);
 };
@@ -2046,8 +2094,8 @@ let DONE=null;
 function showDone(v){DONE=v;$('doneTot').textContent=money(v.total);
   $('doneCh').textContent=v.recibido!=null?'Cambio: '+money(Math.round((v.recibido-v.total-(v.propina||0))*100)/100):'';
   $('doneSub').textContent='Ticket #'+v.id+' · '+v.pago+(v.descuento?' · descuento '+money(v.descuento):'')+(v.propina?' · propina '+money(v.propina)+(v.pago==='Tarjeta'?' (cobrar '+money(v.total+v.propina)+' en terminal)':''):'');
-  const dc=v.tel&&CLIS[v.tel];$('doneSellos').hidden=!v.sellos&&!v.selloCanje&&!dc;
-  $('doneSellos').innerHTML=dc?'🤎 '+esc(dc.nombre||fmtTel(v.tel))+': '+stx(v.selloTot,v.selloMeta)+' sellos '+dots(v.selloTot,v.selloMeta)+(v.selloTot>=v.selloMeta?'<br>🎁 ¡Ya tiene su bebida gratis para la próxima!':''):(v.sellos?'🤎 Tarjeta de lealtad: ponga 1 sello (uno por visita)':'');
+  const dc=CLIS[cliKey(v)];$('doneSellos').hidden=!v.sellos&&!v.selloCanje&&!dc;
+  $('doneSellos').innerHTML=dc?'🤎 '+esc(dc.nombre||fmtTel(v.tel)||'Cliente')+': '+stx(v.selloTot,v.selloMeta)+' sellos '+dots(v.selloTot,v.selloMeta)+(v.selloTot>=v.selloMeta?'<br>🎁 ¡Ya tiene su bebida gratis para la próxima!':''):(v.sellos?'🤎 Tarjeta de lealtad: ponga 1 sello (uno por visita)':'');
   {const rest=SPLIT_NEXT&&cur()?oTotal(cur()):0;$('doneOk').textContent=SPLIT_NEXT?'Siguiente persona → (faltan '+money(rest)+')':'Listo';}
   $('donePrint').hidden=CFG.print==='nunca';openM('mDone');setTimeout(()=>$('doneOk').focus(),80);
   if(CFG.print==='siempre')printTicket(v);}
@@ -2146,11 +2194,12 @@ async function ticketCanvas(v){
   if(v.estado==='anulada'){c.save();c.translate(W/2,H/2);c.rotate(-Math.PI/9);c.strokeStyle='rgba(190,40,30,.85)';c.lineWidth=5;c.strokeRect(-150,-40,300,80);c.font='900 52px '+SAN;c.fillStyle='rgba(190,40,30,.85)';c.textAlign='center';c.fillText('ANULADO',0,18);c.restore();}
   c.restore();
   return {cv,code};}
-function wtCliRender(){const t=telInput($('wtTel'));const c=t.length===10&&CLIS[t];$('wtCli').innerHTML=t.length===10?'<div class="cli-i">'+(c?'<b>'+esc(c.nombre||'Cliente')+'</b> '+dots(c.sellos,meta())+' '+stx(c.sellos,meta())+' sellos':'🆕 Número nuevo'+(WAT&&!WAT.tel?' · se registra con el sello de esta visita':''))+'</div>':(t.length?'<div class="cli-i">Faltan '+(10-t.length)+' dígitos</div>':'');}
+function wtCliRender(){const t=telInput($('wtTel'));const c=t.length===10&&CLIS[t];const sn=WAT&&!WAT.tel&&WAT.cli&&CLIS[WAT.cli];$('wtCli').innerHTML=t.length===10?'<div class="cli-i">'+(sn&&!c?'📲 Se le agrega este número a <b>'+esc(sn.nombre||'Cliente')+'</b> '+dots(sn.sellos,meta())+' '+stx(sn.sellos,meta())+' sellos':c?'<b>'+esc(c.nombre||'Cliente')+'</b> '+dots(c.sellos,meta())+' '+stx(c.sellos,meta())+' sellos'+(sn&&sn!==c?' · se une con «'+esc(sn.nombre)+'»':''):'🆕 Número nuevo'+(WAT&&!WAT.tel?' · se registra con el sello de esta visita':''))+'</div>':(t.length?'<div class="cli-i">Faltan '+(10-t.length)+' dígitos</div>':'');}
 $('wtTel').addEventListener('input',wtCliRender);
 function wtTel(){const t=cleanTel($('wtTel').value);if(t.length!==10){toast('Escriba los 10 dígitos del número','err');$('wtTel').focus();return null;}
-  if(WAT&&!WAT.tel){cliApply(WAT,t,WAT.cliente);}return t;}
-function greet(v){const c=v.tel&&CLIS[v.tel],n=c&&c.nombre?' '+c.nombre.split(' ')[0]:'';
+  wtLink(t);return t;}
+function wtLink(t){if(!WAT||WAT.tel)return;if(WAT.cli&&CLIS[WAT.cli]){const k=cliAttachTel(WAT.cli,t);if(k){WAT.cli=k;WAT.tel=t;const c=CLIS[k];WAT.selloTot=c.sellos;S.set('ventas',VENTAS);}}else cliApply(WAT,t,WAT.cliente);}
+function greet(v){const c=CLIS[cliKey(v)],n=c&&c.nombre?' '+c.nombre.split(' ')[0]:'';
   return 'Hola'+n+' 👋 Muchas gracias por su compra en *Aroma a Café* ☕\nLe enviamos su comprobante: folio '+folio(v.id)+' · total '+money(v.total+(v.propina||0))+'.'+(v.selloMeta?'\n🤎 Lleva *'+stx(v.selloTot,v.selloMeta)+'* sellos'+(v.selloTot>=v.selloMeta?': ¡su próxima bebida es gratis! 🎁':'; le faltan '+(v.selloMeta-v.selloTot)+' para su bebida gratis.'):'')+'\n¡Le esperamos pronto! ✨';}
 $('wtChat').onclick=()=>{const t=wtTel();if(!t)return;log('Comprobante: abrir chat',folio(WAT.id)+' · '+fmtTel(t));window.open('https://wa.me/52'+t+'?text='+encodeURIComponent(greet(WAT)),'_blank');$('wtStep2').classList.add('next');};
 async function openWaT(v){WAT=v;WAT_FILE=null;WAT_PNG=null;$('wtStep2').classList.remove('next');$('wtSub').textContent='Ticket '+folio(v.id)+' · '+money(v.total+(v.propina||0));$('wtTel').value=v.tel?fmtTel(v.tel):'';wtCliRender();
@@ -2158,7 +2207,7 @@ async function openWaT(v){WAT=v;WAT_FILE=null;WAT_PNG=null;$('wtStep2').classLis
   try{let {cv}=await ticketCanvas(v);let url;try{url=cv.toDataURL('image/png');}catch(e){LOGO=null;cv=(await ticketCanvas(v)).cv;url=cv.toDataURL('image/png');}$('wtImg').src=url;$('wtImg').hidden=false;$('wtWait').hidden=true;
     cv.toBlob(b=>{WAT_FILE=new File([b],'comprobante-aroma-'+String(v.id).padStart(6,'0')+'.jpg',{type:'image/jpeg'});$('wtShare').disabled=false;},'image/jpeg',0.9);}
   catch(e){$('wtWait').textContent='No se pudo crear la imagen: '+e.message;}}
-function wtKeep(){const t=cleanTel($('wtTel').value);if(t.length===10&&WAT&&!WAT.tel){cliApply(WAT,t,WAT.cliente);wtCliRender();}return t.length===10?t:'';}
+function wtKeep(){const t=cleanTel($('wtTel').value);if(t.length===10&&WAT&&!WAT.tel){wtLink(t);wtCliRender();}return t.length===10?t:'';}
 $('wtShare').onclick=async()=>{if(!WAT_FILE)return;wtKeep();const data={files:[WAT_FILE]};
   if(navigator.canShare&&navigator.canShare({files:[WAT_FILE]})){try{await navigator.share(data);log('Comprobante en imagen',folio(WAT.id));}catch(e){if(e.name!=='AbortError')toast('No se pudo compartir: '+e.message,'err');}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(WAT_FILE);a.download=WAT_FILE.name;document.body.appendChild(a);a.click();a.remove();toast('Se descargó la imagen; adjúntela en WhatsApp');}};
@@ -2199,16 +2248,33 @@ $('qrWa').onclick=()=>{const v=QRV;closeM('mQr');if(v)openWaT(v);};
 let CLED=null;
 function clRender(){const q=norm($('clQ').value),qd=$('clQ').value.replace(/\D/g,''),m=meta();
   const L=Object.values(CLIS).filter(c=>!q||norm(c.nombre||'').includes(q)||(qd&&c.tel.includes(qd))).sort((a,b)=>(b.ultima||0)-(a.ultima||0));
-  $('clList').innerHTML=L.length?'<p class="muted" style="font-size:.85rem;margin-bottom:6px">'+L.length+' cliente(s) · '+L.filter(c=>c.sellos>=m).length+' con bebida gratis disponible</p>'+L.slice(0,200).map(c=>CLED===c.tel?
-    '<div class="cl-r"><div class="nm"><input id="clNom" value="'+esc(c.nombre||'')+'" placeholder="Nombre"><small>+52 '+fmtTel(c.tel)+'</small></div><label style="font-weight:700">Sellos <input id="clSel" type="number" min="0" step="1" value="'+c.sellos+'" style="width:80px"></label><button class="btn b-main b-sm" data-cls="'+c.tel+'">Guardar</button><button class="btn b-line b-sm" data-clx="1">Cancelar</button></div>':
-    '<div class="cl-r"><div class="nm"><b>'+esc(c.nombre||'Sin nombre')+'</b><small>+52 '+fmtTel(c.tel)+' · '+c.visitas+' visita(s) · '+money(c.gasto)+(c.ultima?' · última '+new Date(c.ultima).toLocaleDateString('es-MX'):'')+(c.canjes?' · '+c.canjes+' canje(s)':'')+'</small></div>'+
-    '<span>'+dots(c.sellos,m)+' <b>'+c.sellos+'/'+m+'</b>'+(c.sellos>=m?' 🎁':'')+'</span><a class="btn b-line b-sm" href="https://wa.me/52'+c.tel+'" target="_blank" rel="noopener">💬</a><button class="btn b-line b-sm" data-cle="'+c.tel+'">✏️</button></div>').join(''):
-    '<p class="muted">'+(Object.keys(CLIS).length?'Sin resultados.':'Aún no hay clientes. Se registran al escribir su WhatsApp al cobrar.')+'</p>';}
-$('cliBtn').onclick=()=>{CLED=null;$('clQ').value='';clRender();openM('mClis');};
+  $('clList').innerHTML=L.length?'<p class="muted" style="font-size:.85rem;margin-bottom:6px">'+L.length+' cliente(s) · '+L.filter(c=>c.sellos>=m).length+' con bebida gratis disponible</p>'+L.slice(0,200).map(c=>CLED===c.id?
+    '<div class="cl-r"><div class="nm"><input id="clNom" value="'+esc(c.nombre||'')+'" placeholder="Nombre"><div class="telw" style="margin-top:6px"><span class="cc">+52</span><input id="clTel" type="tel" inputmode="numeric" maxlength="12" placeholder="Sin número" value="'+(c.tel?fmtTel(c.tel):'')+'"></div></div><label style="font-weight:700">Sellos <input id="clSel" type="number" min="0" step="1" value="'+c.sellos+'" style="width:80px"></label><button class="btn b-main b-sm" data-cls="'+esc(c.id)+'">Guardar</button><button class="btn b-line b-sm" data-clx="1">Cancelar</button></div>':
+    '<div class="cl-r"><div class="nm"><b>'+esc(c.nombre||'Sin nombre')+'</b><small>'+cliTelTxt(c)+' · '+c.visitas+' visita(s) · '+money(c.gasto)+(c.ultima?' · última '+new Date(c.ultima).toLocaleDateString('es-MX'):'')+(c.canjes?' · '+c.canjes+' canje(s)':'')+'</small></div>'+
+    '<span>'+dots(c.sellos,m)+' <b>'+c.sellos+'/'+m+'</b>'+(c.sellos>=m?' 🎁':'')+'</span>'+(c.tel?'<a class="btn b-line b-sm" href="https://wa.me/52'+c.tel+'" target="_blank" rel="noopener">💬</a>':'')+'<button class="btn b-line b-sm" data-cle="'+esc(c.id)+'">✏️</button></div>').join(''):
+    '<p class="muted">'+(Object.keys(CLIS).length?'Sin resultados.':'Aún no hay clientes. Se registran al cobrar, con su nombre o su WhatsApp.')+'</p>';}
+function clNewRender(on){$('clNew').innerHTML=on?'<div class="og" style="margin-bottom:12px"><h4>➕ Nuevo cliente</h4><div style="display:grid;gap:8px"><input id="cnNom" placeholder="Nombre" autocapitalize="words"><div class="telw"><span class="cc">+52</span><input id="cnTel" type="tel" inputmode="numeric" maxlength="12" placeholder="Número (opcional)"></div><label style="font-weight:700">Sellos que ya trae <input id="cnSel" type="number" min="0" step="1" value="0" style="width:80px"></label><div style="display:flex;gap:8px"><button class="btn b-main b-sm" id="cnOk">Guardar cliente</button><button class="btn b-line b-sm" id="cnX">Cancelar</button></div></div></div>':'';
+  if(on)setTimeout(()=>$('cnNom').focus(),60);}
+$('cliBtn').onclick=()=>{CLED=null;$('clQ').value='';clNewRender(false);clRender();openM('mClis');};
 $('clQ').addEventListener('input',clRender);
+$('clAdd').onclick=()=>owner('Agregar cliente',()=>{CLED=null;clNewRender(true);clRender();});
+$('clNew').addEventListener('input',e=>{if(e.target.id==='cnTel')telInput(e.target);});
+$('clNew').addEventListener('click',e=>{if(e.target.id==='cnX'){clNewRender(false);return;}if(e.target.id!=='cnOk')return;
+  const nm=$('cnNom').value.trim().replace(/\s+/g,' '),t=cleanTel($('cnTel').value),ns=Math.max(0,Math.round(+$('cnSel').value||0));
+  if(!nm&&!t)return toast('Escriba el nombre o el número','err');if(t&&t.length!==10)return toast('El número debe tener 10 dígitos','err');
+  if(t&&CLIS[t])return toast('Ese número ya es de '+(CLIS[t].nombre||'otro cliente')+'; búsquelo y edítelo','err');
+  const k=t||'n'+Date.now().toString(36);CLIS[k]={id:k,tel:t,nombre:nm,sellos:ns,canjes:0,visitas:0,gasto:0,primera:Date.now()};saveClis();log('Cliente nuevo',(nm||fmtTel(t))+(ns?' · '+ns+' sellos':''));
+  clNewRender(false);$('clQ').value='';clRender();toast('Cliente guardado');});
+$('clList').addEventListener('input',e=>{if(e.target.id==='clTel')telInput(e.target);});
 $('clList').addEventListener('click',e=>{const ed=e.target.closest('[data-cle]');if(ed){owner('Editar cliente',()=>{CLED=ed.dataset.cle;clRender();});return;}
   if(e.target.closest('[data-clx]')){CLED=null;clRender();return;}
-  const sv=e.target.closest('[data-cls]');if(sv){const c=CLIS[sv.dataset.cls];const ns=Math.max(0,Math.round(+$('clSel').value||0));if(ns!==c.sellos)log('Ajuste de sellos',fmtTel(c.tel)+': '+c.sellos+' → '+ns);c.sellos=ns;c.nombre=$('clNom').value.trim();saveClis();CLED=null;clRender();toast('Cliente guardado');}});
+  const sv=e.target.closest('[data-cls]');if(sv){let k=sv.dataset.cls,c=CLIS[k];if(!c)return;const ns=Math.max(0,Math.round(+$('clSel').value||0)),t=cleanTel($('clTel').value);
+    if(t&&t.length!==10)return toast('El número debe tener 10 dígitos','err');if(!t&&c.tel)return toast('Para quitar el número escriba otro; el número identifica al cliente','err');
+    if(ns!==c.sellos)log('Ajuste de sellos',(c.nombre||fmtTel(c.tel))+': '+c.sellos+' → '+ns);c.sellos=ns;c.nombre=$('clNom').value.trim();
+    if(t&&t!==c.tel){if(c.tel)return toast('Este cliente ya tiene número; para cambiarlo regístrelo de nuevo','err');
+      if(CLIS[t]&&!confirm('El número '+fmtTel(t)+' ya es de '+(CLIS[t].nombre||'otro cliente')+'. ¿Unir a los dos en un solo cliente? Se suman sus sellos y visitas.'))return;
+      k=cliAttachTel(k,t)||k;}
+    saveClis();CLED=null;clRender();toast('Cliente guardado');}});
 /* verificar */
 $('verBtn').onclick=()=>{$('verFolio').value='';$('verCode').value='';$('verRes').innerHTML='';openM('mVer');setTimeout(()=>$('verFolio').focus(),80);};
 $('verOk').onclick=async()=>{const id=+$('verFolio').value,cd=$('verCode').value.trim().toUpperCase().replace(/[^0-9A-F]/g,'');const out=$('verRes');
