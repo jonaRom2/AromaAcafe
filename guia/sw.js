@@ -1,6 +1,6 @@
 /* Guía del Café · Aroma a Café — funciona sin internet.
    Para publicar una actualización: cambie VERSION (guia-v5, guia-v6…) y suba los archivos. */
-const VERSION = "guia-v4";
+const VERSION = "guia-v5";
 const CORE = ["./index.html"];
 const EXTRA = [
   "./manifest.webmanifest",
@@ -34,6 +34,15 @@ self.addEventListener("fetch", (e) => {
   // Las actualizaciones llegan cuando se sube un sw.js con otra VERSION.
   if (req.mode === "navigate") {
     e.respondWith(caches.open(VERSION).then((c) => c.match("./index.html")).then((hit) => hit || fetch(req)));
+    return;
+  }
+
+  // Menú de Aroma a Café (fuera de /guia/): primero de internet para tener precios al día; sin señal, la última copia.
+  if (!new URL(req.url).pathname.startsWith(new URL(self.registration.scope).pathname)) {
+    e.respondWith(fetch(req).then((res) => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true })));
     return;
   }
 
