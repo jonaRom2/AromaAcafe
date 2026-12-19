@@ -446,6 +446,12 @@ tr.anul td{opacity:.5;text-decoration:line-through;}
 .sp-parts div.paid{opacity:.55;text-decoration:line-through;}.sp-parts div.now{background:#e3f3e8;color:#1f6f3d;}
 .split-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:12px;background:#f6e6d1;font-weight:700;font-size:.92rem;}
 .split-bar .btn{margin-left:auto;}
+@media (max-width:1400px){#agotChip .al{display:none;}}
+.chip-top.agot{background:rgba(179,38,30,.3);color:#ffb4ab;}
+.ag-g{font-weight:900;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted,#7a6252);margin:14px 0 4px;}
+.ag-r{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 4px;border-bottom:1px solid rgba(0,0,0,.07);background:none;text-align:left;font-size:1rem;font-weight:700;color:inherit;}
+.ag-r.on b{color:var(--red);}
+.ag-r small{display:block;font-weight:400;font-size:.78rem;color:var(--red);}
 .chip-top.web{background:#1f8f4e;color:#fff;animation:pulseB 1.2s infinite;}
 .tmp{display:inline-block;font-weight:900;border-radius:10px;padding:2px 8px;font-size:.76rem;margin-left:4px;vertical-align:middle;}
 .tmp.hot{background:#b3261e;color:#fff;}.tmp.decaf{background:#2b2350;color:#f3dd9a;}.tmp.warm{background:#e8eef7;color:#24456e;}
@@ -564,7 +570,7 @@ body.tk-vis #goTicket{display:none!important;}
     <button class="tab" data-tab="inv">📦<span class="tl"> Inventario</span> <span class="cnt" id="invCnt" hidden>0</span></button>
     <button class="tab" data-tab="adm">⚙️<span class="tl"> Admin</span></button>
   </nav>
-  <div class="top-r"><button class="chip-top web" id="webChip" hidden title="Pedidos del menú digital">🛎️ <span id="webTxt">0</span></button><button class="chip-top" id="cajaChip" title="Caja">💰 <span id="cajaTxt">Caja cerrada</span></button><button class="chip-top" id="userChip" title="Cambiar de usuario">👤 <span id="userTxt">—</span></button><span class="st" id="openSt">Abierto</span><span class="clockw"><span class="clock" id="clock">--:--</span><small class="ver" id="verTag"></small></span></div>
+  <div class="top-r"><button class="chip-top web" id="webChip" hidden title="Pedidos del menú digital">🛎️ <span id="webTxt">0</span></button><button class="chip-top" id="agotChip" title="Productos agotados (se ven en el menú digital)">🚫 <span id="agotTxt"></span></button><button class="chip-top" id="cajaChip" title="Caja">💰 <span id="cajaTxt">Caja cerrada</span></button><button class="chip-top" id="userChip" title="Cambiar de usuario">👤 <span id="userTxt">—</span></button><span class="st" id="openSt">Abierto</span><span class="clockw"><span class="clock" id="clock">--:--</span><small class="ver" id="verTag"></small></span></div>
 </header>
 
 <!-- ============ PEDIDOS ============ -->
@@ -653,7 +659,7 @@ body.tk-vis #goTicket{display:none!important;}
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">Productos y precios</h3>
       <select id="aCat" style="max-width:220px"></select><input id="aQ" type="search" placeholder="Buscar…" style="max-width:200px">
       <button class="btn b-main b-sm" id="aNew" style="margin-left:auto">+ Producto</button></div>
-    <p class="muted" style="font-size:.85rem;margin-bottom:8px">Cambie un precio y se guarda solo. "Agotado" lo marca en gris en Pedidos para no venderlo. 📝 guarda la receta propia de Aroma (gramos, jarabes, toppings).</p>
+    <p class="muted" style="font-size:.85rem;margin-bottom:8px">Cambie un precio y se guarda solo. "Agotado" lo marca en gris en Pedidos para no venderlo y lo muestra como agotado en el menú digital (también desde el botón 🚫 de arriba). 📝 guarda la receta propia de Aroma (gramos, jarabes, toppings).</p>
     <div class="tw"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Agotado</th><th>Receta</th><th></th></tr></thead><tbody id="arows"></tbody></table></div>
   </div>
   <div class="cards2">
@@ -692,6 +698,10 @@ body.tk-vis #goTicket{display:none!important;}
 <!-- ============ MODALES ============ -->
 <div class="mod" id="mProd"><div class="mbox"><div class="mh"><div><h2 id="mpName"></h2><div class="sub" id="mpSub"></div></div><button class="cl" data-close>×</button></div><div class="mb" id="mpBody"></div>
   <div class="mf"><div class="qty"><button id="mpMinus">−</button><span id="mpQty">1</span><button id="mpPlus">+</button></div><button class="btn b-main" id="mpAdd">Agregar</button></div></div></div>
+
+<div class="mod" id="mAgot"><div class="mbox wide"><div class="mh"><div><h2>🚫 ¿Qué se nos terminó?</h2><div class="sub">Toque un producto para marcarlo como agotado. En unos segundos aparece como "Agotado" en el menú digital y en la otra tablet. Tóquelo de nuevo cuando vuelva a haber.</div></div><button class="cl" data-close>×</button></div>
+  <div class="mb" id="agotBody"></div>
+  <div class="mf"><button class="btn b-line" id="agotNone">Todo disponible</button><button class="btn b-line" data-close>Listo</button></div></div></div>
 
 <div class="mod" id="mWeb"><div class="mbox wide"><div class="mh"><div><h2>🛎️ Pedidos del menú digital</h2><div class="sub">Los clientes los mandaron desde su celular. Al aceptarlos entran solos al punto de venta.</div></div><button class="cl" data-close>×</button></div>
   <div class="mb" id="webBody"></div>
@@ -1075,7 +1085,7 @@ function renderGrid(){
   $('grid').innerHTML=L.map(p=>{const im=illOf(p);return '<button class="pb'+(p.off?' off':'')+'" data-p="'+p.id+'"><span class="pt"><span class="ill">'+(im?'<img src="'+im+'" alt="">':'<span class="em">'+emoji(p)+'</span>')+'</span><span class="pr">'+priceLbl(p)+'</span></span><b>'+esc(p.name)+'</b><span class="tg">'+(p.oz?'<span class="tag">'+p.oz+'</span>':'')+(p.nocafe?'<span class="tag nc">Sin café</span>':'')+(RECIPES[p.id]?'<span class="tag">📖</span>':'')+'</span></button>';}).join('')||'<div class="empty"><div class="ic">🔍</div>Sin productos</div>';
 }
 $('grid').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=prod(b.dataset.p);
-  if(p.off){toast(p.name+' está marcado como agotado','err');return;}openProd(p);});
+  if(p.off){toast(p.name+' está agotado. Para venderlo, quítelo en 🚫 Agotados','err');return;}openProd(p);});
 
 /* ================= MODAL PRODUCTO ================= */
 let MP=null;
@@ -1381,7 +1391,7 @@ $('cbCli').addEventListener('click',e=>{const pb=e.target.closest('[data-pick]')
   if(Object.values(CBU).includes(l.id))return toast('Ya se aplicó la bebida gratis de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 Bebida gratis aplicada: '+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v30',APPDATE='18/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='v31',APPDATE='19/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['total','Al total'],['prod','A un producto'],['cortesia','Cortesía (100%)']];
 const DESC_WHY=['Familiar','Amigo(a)','Cliente frecuente','Compensación'];
@@ -2701,7 +2711,7 @@ $('arows').addEventListener('change',e=>{
   if(b){const[id,k]=b.split('|');const p=prod(id);log('Cambio de precio',p.name+' '+p.sizes[+k].label+': '+money(p.sizes[+k].price)+' → '+money(+e.target.value||0));p.sizes[+k].price=+e.target.value||0;p.price=p.sizes[0].price;saveCat();toast('Precio de '+p.name+' guardado');}
 });
 $('arows').addEventListener('click',e=>{
-  const o=e.target.closest('[data-off]');if(o){const p=prod(o.dataset.off);p.off=!p.off;log(p.off?'Marcar agotado':'Quitar agotado',p.name);saveCat();renderAdmin();toast(p.name+(p.off?' marcado como agotado':' disponible de nuevo'));return;}
+  const o=e.target.closest('[data-off]');if(o){const p=prod(o.dataset.off);p.off=!p.off;log(p.off?'Marcar agotado':'Quitar agotado',p.name);saveCat();agotChanged();renderAdmin();toast(p.name+(p.off?' marcado como agotado':' disponible de nuevo'));return;}
   const r=e.target.closest('[data-rc]');if(r){const p=prod(r.dataset.rc);editProd(p,true);return;}
   const d=e.target.closest('[data-rm]');if(d){const p=prod(d.dataset.rm);if(confirm('¿Borrar '+p.name+'?')){CAT=CAT.filter(x=>x!==p);saveCat();renderAdmin();}}
 });
@@ -2782,6 +2792,7 @@ let WEBST='off',WES=null,WEBLAST=0;
 function webPub(obj){try{return fetch(WEB_URL,{method:'POST',body:JSON.stringify({topic:WEB_TOPIC,message:JSON.stringify(Object.assign({app:'aroma',dev:DEVID},obj)),title:'Aroma POS',tags:['coffee']})}).then(r=>r.ok).catch(()=>false);}catch(e){return Promise.resolve(false);}}
 function webWhere(m){return +m.mesa?'🪑 Mesa '+m.mesa:'🏪 Para recoger'+(m.cuando?' · '+m.cuando:'');}
 function webHandle(ev){if(!ev||ev.event&&ev.event!=='message')return;let m;try{m=JSON.parse(ev.message);}catch(e){return;}
+  if(m&&m.app==='aroma'&&m.t==='agot'){agotApply(m);return;}
   if(!m||m.app!=='aroma'||!m.oid)return;WEBLAST=Date.now();
   if(m.t==='ord'){if(WEBSEEN.includes(m.oid)||WEBQ.some(x=>x.oid===m.oid))return;const ts=m.ts||(ev.time||0)*1000;if(Date.now()-ts>12*3600e3)return;
     WEBQ.push(Object.assign({rx:Date.now()},m));saveWebQ();webAlert(m);renderWebChip();if($('mWeb').classList.contains('on'))renderWeb();}
@@ -2795,6 +2806,37 @@ function webConnect(){if(WES){try{WES.close();}catch(e){}WES=null;}if(!WEB.on){W
   WES.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.id&&d.event==='message')S.set('weblast',d.id);webHandle(d);}catch(x){}};}
 function webPoll(){if(!WEB.on)return;const since=S.get('weblast','')||'12h';
   fetch(WEB_URL+WEB_TOPIC+'/json?poll=1&since='+encodeURIComponent(since)).then(r=>r.text()).then(t=>{if(WEBST!=='ok')WEBST='poll';t.split('\n').forEach(l=>{if(!l.trim())return;try{const d=JSON.parse(l);if(d.id&&d.event==='message')S.set('weblast',d.id);webHandle(d);}catch(e){}});renderWebAdmin();}).catch(()=>{});}
+/* ================= AGOTADOS =================
+   La lista de agotados se publica en el mismo canal de ntfy: el menú digital la lee al abrirse
+   (muestra "Agotado por ahora" y no deja pedirlo) y la otra tablet la copia. ntfy guarda los
+   mensajes 12 h, por eso se vuelve a publicar cada 3 h mientras haya algo agotado.
+   ts = momento del último cambio: siempre gana la lista más reciente. */
+let AGTS=S.get('agotTs',0);
+const agotIds=()=>CAT.filter(p=>p.off&&!p.custom).map(p=>p.id);
+function agotPub(){S.set('agotPubAt',Date.now());
+  try{return fetch(WEB_URL,{method:'POST',body:JSON.stringify({topic:WEB_TOPIC,priority:1,title:'Aroma POS · agotados',message:JSON.stringify({app:'aroma',t:'agot',dev:DEVID,ids:agotIds(),ts:AGTS})})}).then(r=>r.ok).catch(()=>false);}catch(e){return Promise.resolve(false);}}
+let AGTMR=null;
+function agotChanged(){AGTS=Date.now();S.set('agotTs',AGTS);renderAgotChip();clearTimeout(AGTMR);AGTMR=setTimeout(()=>agotPub().then(ok=>{if(!ok){S.set('agotPubAt',0);toast('Sin internet: el menú digital se actualizará al volver la conexión','err');}}),1500);}
+function agotApply(m){if(!Array.isArray(m.ids)||!(+m.ts>AGTS))return;const on=new Set(m.ids),ch=[];
+  CAT.forEach(p=>{if(p.custom)return;const o=on.has(p.id);if(!!p.off!==o){p.off=o;ch.push((o?'🚫 ':'✅ ')+p.name);}});
+  AGTS=+m.ts;S.set('agotTs',AGTS);
+  if(ch.length){saveCat();try{log('Agotados desde la otra tablet',ch.join(', '));}catch(e){}try{renderGrid();}catch(e){}if(curTab==='adm')try{renderAdmin();}catch(e){}
+    if($('mAgot').classList.contains('on'))renderAgot();if(m.dev!==DEVID)toast('Agotados actualizados desde la otra tablet');}
+  renderAgotChip();}
+function renderAgotChip(){const n=CAT.filter(p=>p.off).length;$('agotTxt').innerHTML=n?n+'<span class="al"> agotado'+(n>1?'s':'')+'</span>':'<span class="al">Agotados</span>';$('agotChip').classList.toggle('agot',n>0);}
+function renderAgot(){const cats=MENU_CATS.filter(c=>CAT.some(p=>p.cat===c.id));const otros=CAT.filter(p=>!MENU_CATS.find(c=>c.id===p.cat));
+  const row=p=>'<button class="ag-r'+(p.off?' on':'')+'" data-ag="'+p.id+'"><span><b>'+emoji(p)+' '+esc(p.name)+'</b>'+(p.off?'<small>Agotado</small>':'')+'</span><span class="sw'+(p.off?' on':'')+'"></span></button>';
+  $('agotBody').innerHTML=cats.map(c=>'<div class="ag-g">'+esc(c.name)+'</div>'+CAT.filter(p=>p.cat===c.id).map(row).join('')).join('')+(otros.length?'<div class="ag-g">Otros</div>'+otros.map(row).join(''):'');}
+$('agotChip').onclick=()=>{renderAgot();openM('mAgot');};
+$('agotBody').addEventListener('click',e=>{const b=e.target.closest('[data-ag]');if(!b)return;const p=prod(b.dataset.ag);if(!p)return;
+  p.off=!p.off;log(p.off?'Marcar agotado':'Quitar agotado',p.name);saveCat();agotChanged();renderAgot();try{renderGrid();}catch(x){}toast(p.name+(p.off?' marcado como agotado':' disponible de nuevo'));});
+$('agotNone').onclick=()=>{const L=CAT.filter(p=>p.off);if(!L.length){toast('No hay nada marcado como agotado');return;}
+  L.forEach(p=>p.off=false);log('Quitar agotado',L.map(p=>p.name).join(', '));saveCat();agotChanged();renderAgot();try{renderGrid();}catch(x){}toast('Todo disponible de nuevo');};
+renderAgotChip();
+/* primera vez con esta versión: si ya había agotados marcados, se publican */
+if(!AGTS&&agotIds().length){AGTS=Date.now();S.set('agotTs',AGTS);}
+setTimeout(function agotKeep(){const pa=S.get('agotPubAt',0);if(AGTS&&(!pa||agotIds().length&&Date.now()-pa>3*3600e3))agotPub().then(ok=>{if(!ok)S.set('agotPubAt',0);});setTimeout(agotKeep,10*60e3);},8000);
+
 let ACTX=null;
 function beep(){if(!WEB.sound)return;try{ACTX=ACTX||new (window.AudioContext||window.webkitAudioContext)();if(ACTX.state==='suspended')ACTX.resume();const t=ACTX.currentTime;
   [[0,880],[.2,1175],[.4,1568]].forEach(([d,f])=>{const o=ACTX.createOscillator(),g=ACTX.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.45,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.18);o.connect(g);g.connect(ACTX.destination);o.start(t+d);o.stop(t+d+.2);});}catch(e){}}

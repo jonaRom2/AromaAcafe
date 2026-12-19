@@ -340,6 +340,15 @@ h1[tabindex]:focus{outline:none;}
 .chip.nc{background:rgba(70,130,60,.15);color:#2c6436;}
 .chip.save{background:rgba(31,122,69,.14);color:var(--ok);}
 .badge.temporada{background:rgba(160,40,40,.10);color:#8f2f2f;}
+.badge.agot{background:#5e4637;color:#f5efe5;}
+.pcard.off{opacity:.6;filter:grayscale(.75);}
+.pcard.off .pr{text-decoration:line-through;}
+.offnote{display:flex;gap:10px;align-items:flex-start;background:#5e4637;color:#f5efe5;border-radius:14px;padding:12px 14px;margin:12px 0;font-size:.98rem;}
+.offnote a{color:#e8c07a;font-weight:700;}
+.oc.off{opacity:.45;cursor:not-allowed;}
+.oc.off .box small.ag{color:var(--red);font-weight:700;}
+.cline .agw{color:var(--red);font-weight:700;font-size:.92rem;margin-top:4px;}
+#addBtn:disabled{opacity:.55;cursor:not-allowed;}
 .badge.nuevo{background:rgba(70,130,60,.15);color:#2c6436;}
 .pd .chips2{margin-top:10px;}
 .pnote{display:flex;gap:10px;align-items:flex-start;background:rgba(70,130,60,.10);border-radius:14px;padding:12px 14px;margin-top:14px;font-size:.98rem;color:#2c4f30;}
@@ -567,6 +576,31 @@ function addLine(l){
   if(f) f.qty+=l.qty; else cart.push(Object.assign({key:key},l));
   save(); updateCartUI(true);
 }
+/* ---------- agotados: los marca el POS (botón 🚫 Agotados) y llegan por el canal de ntfy ---------- */
+let AGOT=new Set();
+try{const c=JSON.parse(sessionStorage.getItem('aroma_agot')||'null');if(Array.isArray(c))AGOT=new Set(c);}catch(e){}
+const FLAV={"Enchilada":"torta-de-enchilada","Milanesa":"torta-de-milanesa","Jamón":"torta-de-jamon","Oreo":"frappe-oreo","Moka":"frappe-moka","Clásico":"frappe-clasico","Caramelo":"frappe-caramelo","Cajeta":"frappe-cajeta","Cheesecake":"cheesecake","Pastel de Zanahoria":"pastel-de-zanahoria","Tarta de Manzana":"tarta-de-manzana"};
+const isOff=id=>AGOT.has(id);
+const flavOff=f=>!!(FLAV[f]&&isOff(FLAV[f]));
+function prodOff(p){return isOff(p.id)||!!(p.flavors&&p.flavors.every(flavOff));}
+const lineOff=l=>isOff(l.pid)||!!(l.flavor&&flavOff(l.flavor));
+let agotAt=0;
+function loadAgot(){agotAt=Date.now();
+  fetch(WEB_URL+WEB_TOPIC+'/json?poll=1&since=12h',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(t=>{let best=null;
+    t.split('\n').forEach(l=>{if(!l.trim())return;try{const d=JSON.parse(l);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);
+      if(m&&m.app==='aroma'&&m.t==='agot'&&Array.isArray(m.ids)&&(!best||+m.ts>+best.ts))best=m;}catch(e){}});
+    const ids=best?best.ids.filter(x=>typeof x==='string'):[];const key=a=>a.slice().sort().join('|');
+    if(key(ids)===key([...AGOT]))return;
+    const before=new Set(AGOT);AGOT=new Set(ids);try{sessionStorage.setItem('aroma_agot',JSON.stringify(ids));}catch(e){}
+    if(document.getElementById('modal')&&document.getElementById('modal').classList.contains('on'))return;
+    if(currentView==='prod'){const id=location.hash.split('/')[2];const p=prodById(id);if(!p)return;
+      const rel=[p.id].concat(p.pair?[p.pair.id]:[],(p.flavors||[]).map(f=>FLAV[f]).filter(Boolean));
+      if(rel.some(x=>before.has(x)!==AGOT.has(x)))route();}
+    else if(currentView==='home'||currentView==='cat'){const y=window.scrollY;route();window.scrollTo(0,y);}
+    else if(currentView==='cart')renderCart();
+  }).catch(()=>{});}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-agotAt>120000)loadAgot();});
+setInterval(()=>{if(document.visibilityState==='visible')loadAgot();},300000);
 function updateCartUI(bump){
   const n=cartCount();
   document.getElementById('cartN').textContent=n;
@@ -606,9 +640,10 @@ function chips(active){
   return '<div class="chips" role="navigation" aria-label="Categorías">'+CATS.map(c=>'<a href="#/c/'+c.id+'"'+(c.id===active?' class="on" aria-current="page"':'')+'>'+c.icon+' '+esc(c.short)+'</a>').join('')+'</div>';
 }
 function pcard(p){
-  return '<a class="pcard'+(p.feat?' feat':'')+'" href="#/p/'+p.id+'">'+
+  const off=prodOff(p);
+  return '<a class="pcard'+(p.feat?' feat':'')+(off?' off':'')+'" href="#/p/'+p.id+'">'+
     '<span class="circ">'+pic(p,p.name)+'</span>'+
-    '<span class="pc-t">'+badge(p)+'<span class="nm">'+esc(p.name)+'</span><span class="tg">'+esc(p.tag||'')+'</span>'+
+    '<span class="pc-t">'+(off?'<span class="badge agot">Agotado por ahora</span>':badge(p))+'<span class="nm">'+esc(p.name)+'</span><span class="tg">'+esc(p.tag||'')+'</span>'+
     '<span class="pr">'+priceLabel(p)+(p.regular?'<span class="old">'+money(p.regular)+'</span>':'')+'</span>'+chipsOf(p)+'</span>'+
     '<span class="go" aria-hidden="true">›</span></a>';
 }
@@ -710,8 +745,8 @@ function renderProd(id){
       '<b>'+esc(s.label)+'</b>'+(s.sub?'<small>'+esc(s.sub)+'</small>':'')+'<span class="pp">'+money(s.price)+'</span></span><span class="chk">✓</span></label>').join('')+'</div>');
   }
   if(p.flavors){
-    steps+=step(p.flavorTitle||'Elija el sabor',false,'<div class="opts three">'+p.flavors.map((f,k)=>
-      '<label class="oc"><input type="radio" name="flavor" value="'+esc(f)+'"'+(k===0?' checked':'')+'><span class="box"><b>'+esc(f)+'</b></span><span class="chk">✓</span></label>').join('')+'</div>');
+    steps+=step(p.flavorTitle||'Elija el sabor',false,'<div class="opts three">'+(()=>{const first=p.flavors.findIndex(f=>!flavOff(f));return p.flavors.map((f,k)=>{const o=flavOff(f);
+      return '<label class="oc'+(o?' off':'')+'"><input type="radio" name="flavor" value="'+esc(f)+'"'+(k===first?' checked':'')+(o?' disabled':'')+'><span class="box"><b>'+esc(f)+'</b>'+(o?'<small class="ag">Agotado</small>':'')+'</span><span class="chk">✓</span></label>';}).join('');})()+'</div>');
   }
   if(p.decaf){
     steps+=step('¿Café normal o descafeinado?',false,'<div class="opts">'+
@@ -727,7 +762,7 @@ function renderProd(id){
     steps+=step('¿Qué tan caliente la quiere?',false,'<div class="opts three">'+[['Normal','☕','Normal'],['Extra caliente','🔥','Extra caliente'],['Tibia','🌤️','Tibia']].map(([v,ic,l],k)=>
       '<label class="oc"><input type="radio" name="temp" value="'+v+'"'+(k===0?' checked':'')+'><span class="box"><span style="font-size:1.5rem">'+ic+'</span><b>'+l+'</b></span><span class="chk">✓</span></label>').join('')+'</div>');
   }
-  if(p.pair){
+  if(p.pair&&!isOff(p.pair.id)){
     const pp=prodById(p.pair.id);
     steps+=step('¿Le gustaría acompañarlo?',true,'<div class="opts one"><label class="oc row"><input type="checkbox" name="pair"><span class="box"><span class="circ" style="width:56px;height:56px">'+pic(pp,pp.name)+'</span><span><b>'+esc(pp.name)+'</b><br><small>Agregar uno a su pedido</small></span><span class="pp" style="margin-left:auto">+'+money(pp.price)+'</span></span><span class="chk">✓</span></label></div>');
   }
@@ -739,6 +774,7 @@ function renderProd(id){
     '<article class="pd"><div class="pd-media"><span class="circ">'+pic(p,p.name)+'</span></div>'+
     '<div>'+badge(p)+'<h1 tabindex="-1">'+esc(p.name)+'</h1><p class="tg">'+esc(p.tag||'')+'</p>'+
       '<p class="price">'+priceLabel(p)+'</p>'+
+      (prodOff(p)?'<p class="offnote" role="status"><span>😔</span><span><b>Por ahora se nos terminó.</b> Mientras volvemos a tenerlo, vea las otras opciones de <a href="#/c/'+c.id+'">'+esc(c.name)+'</a>.</span></p>':'')+
       '<p class="desc">'+p.desc+'</p>'+chipsOf(p)+
       (p.note?'<p class="pnote"><span>ℹ️</span><span>'+esc(p.note)+'</span></p>':'')+
       (p.includes?'<div class="incl"><h3>Incluye:</h3><ul>'+p.includes.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="sv">Por separado: '+money(p.regular)+' · <b>Usted ahorra '+money(p.regular-p.price)+'</b></p></div>':'')+
@@ -769,12 +805,15 @@ function renderProd(id){
     const r=calc();
     document.getElementById('qVal').textContent=qty;
     document.getElementById('qMinus').disabled=qty<=1;
-    document.getElementById('addBtn').textContent='Agregar al pedido · '+money(r.total);
+    const ab=document.getElementById('addBtn');
+    if(prodOff(p)){ab.disabled=true;ab.textContent='Agotado por ahora';document.getElementById('qPlus').disabled=true;}
+    else ab.textContent='Agregar al pedido · '+money(r.total);
   }
   form.addEventListener('change',refresh);
   document.getElementById('qMinus').onclick=()=>{if(qty>1){qty--;refresh();}};
   document.getElementById('qPlus').onclick=()=>{if(qty<20){qty++;refresh();}};
   document.getElementById('addBtn').onclick=()=>{
+    if(prodOff(p))return;
     const r=calc();
     const nm=p.cartName||p.name;
     addLine({pid:p.id,name:nm,detail:r.parts.join(', '),price:r.unit,qty:qty,si:r.si,milk:r.milk,flavor:r.flavor,temp:r.temp,decaf:r.decaf});
@@ -808,7 +847,7 @@ function renderCart(){
     cart.map((l,k)=>{
       const p=prodById(l.pid)||{ill:'cup'};
       return '<div class="cline"><span class="circ">'+pic(p,'')+'</span><div class="ct"><div class="nm">'+esc(l.name)+'</div>'+(l.detail?'<div class="dt">'+esc(l.detail)+'</div>':'')+
-        '<div class="dt">'+money(l.price)+' c/u</div>'+
+        '<div class="dt">'+money(l.price)+' c/u</div>'+(lineOff(l)?'<div class="agw">😔 Se nos terminó por ahora. Por favor quítelo del pedido.</div>':'')+
         '<div class="row"><div class="qty"><button type="button" aria-label="Uno menos de '+esc(l.name)+'" onclick="chg('+k+',-1)">−</button><output>'+l.qty+'</output><button type="button" aria-label="Uno más de '+esc(l.name)+'" onclick="chg('+k+',1)">+</button></div>'+
         '<span class="lt">'+money(l.price*l.qty)+'</span></div>'+
         '<button class="rm" type="button" onclick="rm('+k+')">Quitar del pedido</button></div></div>';
@@ -913,6 +952,8 @@ function chg(k,d){cart[k].qty+=d;if(cart[k].qty<=0)cart.splice(k,1);save();updat
 function rm(k){cart.splice(k,1);save();updateCartUI();renderCart();}
 function sendOrder(){
   if(!cart.length)return;
+  const offL=cart.filter(lineOff);
+  if(offL.length){const e=document.getElementById('sendErr');e.textContent='Se nos terminó: '+offL.map(l=>l.name+(l.flavor?' ('+l.flavor+')':'')).join(', ')+'. Quítelo del pedido para poder enviarlo.';e.classList.add('show');const w=app.querySelector('.agw');if(w)w.scrollIntoView({block:'center'});return;}
   if(ORD.where!=='mesa'&&ORD.where!=='llevar'){document.getElementById('whereErr').classList.add('show');document.getElementById('sendErr').classList.add('show');document.getElementById('whereErr').scrollIntoView({block:'center'});return;}
   if(ORD.where==='mesa'&&!(ORD.mesa>=1&&ORD.mesa<=MESAS)){const e=document.getElementById('mesaErr');e.classList.add('show');e.scrollIntoView({block:'center'});return;}
   const nm=document.getElementById('cName');
@@ -1064,6 +1105,7 @@ document.getElementById('themeBtn').addEventListener('click',()=>setNight(!docum
 autoTheme();setInterval(autoTheme,60000);
 
 route();
+loadAgot();
 </script>
 </body>
 </html>
