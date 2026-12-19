@@ -113,7 +113,7 @@ h1,h2,h3{font-family:'Playfair Display',serif;line-height:1.2;}
 .pb .pr{margin-top:4px;font-weight:900;color:var(--gold2);font-size:.95rem;}
 .pb .tg{display:flex;gap:4px;flex-wrap:wrap;}
 .pb.off{opacity:.45;}
-.pb.off::after{content:'Agotado';position:absolute;top:10px;right:10px;font-size:.7rem;font-weight:900;color:var(--red);background:var(--redbg);padding:2px 8px;border-radius:20px;}
+.pb .pr.ag{font-size:.78rem;font-weight:900;color:var(--red);background:var(--redbg);padding:3px 9px;border-radius:20px;white-space:nowrap;}
 
 .thead{padding:14px 16px 10px;border-bottom:1px solid var(--line);}
 .thead h2{font-size:1.3rem;display:flex;align-items:center;gap:8px;}
@@ -700,7 +700,7 @@ body.tk-vis #goTicket{display:none!important;}
   <div class="mf"><div class="qty"><button id="mpMinus">−</button><span id="mpQty">1</span><button id="mpPlus">+</button></div><button class="btn b-main" id="mpAdd">Agregar</button></div></div></div>
 
 <div class="mod" id="mAgot"><div class="mbox wide"><div class="mh"><div><h2>🚫 ¿Qué se nos terminó?</h2><div class="sub">Toque un producto para marcarlo como agotado. En unos segundos aparece como "Agotado" en el menú digital y en la otra tablet. Tóquelo de nuevo cuando vuelva a haber.</div></div><button class="cl" data-close>×</button></div>
-  <div class="mb" id="agotBody"></div>
+  <div class="mb"><div id="agotSt" style="font-weight:700;font-size:.9rem;margin-bottom:4px"></div><div id="agotBody"></div></div>
   <div class="mf"><button class="btn b-line" id="agotNone">Todo disponible</button><button class="btn b-line" data-close>Listo</button></div></div></div>
 
 <div class="mod" id="mWeb"><div class="mbox wide"><div class="mh"><div><h2>🛎️ Pedidos del menú digital</h2><div class="sub">Los clientes los mandaron desde su celular. Al aceptarlos entran solos al punto de venta.</div></div><button class="cl" data-close>×</button></div>
@@ -1082,7 +1082,7 @@ function renderGrid(){
   else if(curCat!=='todos')L=CAT.filter(p=>p.cat===curCat);
   $('qInfo').textContent=q?L.length+' resultado(s)':'';
   L=sortPop(L);
-  $('grid').innerHTML=L.map(p=>{const im=illOf(p);return '<button class="pb'+(p.off?' off':'')+'" data-p="'+p.id+'"><span class="pt"><span class="ill">'+(im?'<img src="'+im+'" alt="">':'<span class="em">'+emoji(p)+'</span>')+'</span><span class="pr">'+priceLbl(p)+'</span></span><b>'+esc(p.name)+'</b><span class="tg">'+(p.oz?'<span class="tag">'+p.oz+'</span>':'')+(p.nocafe?'<span class="tag nc">Sin café</span>':'')+(RECIPES[p.id]?'<span class="tag">📖</span>':'')+'</span></button>';}).join('')||'<div class="empty"><div class="ic">🔍</div>Sin productos</div>';
+  $('grid').innerHTML=L.map(p=>{const im=illOf(p);return '<button class="pb'+(p.off?' off':'')+'" data-p="'+p.id+'"><span class="pt"><span class="ill">'+(im?'<img src="'+im+'" alt="">':'<span class="em">'+emoji(p)+'</span>')+'</span>'+(p.off?'<span class="pr ag">Agotado</span>':'<span class="pr">'+priceLbl(p)+'</span>')+'</span><b>'+esc(p.name)+'</b><span class="tg">'+(p.oz?'<span class="tag">'+p.oz+'</span>':'')+(p.nocafe?'<span class="tag nc">Sin café</span>':'')+(RECIPES[p.id]?'<span class="tag">📖</span>':'')+'</span></button>';}).join('')||'<div class="empty"><div class="ic">🔍</div>Sin productos</div>';
 }
 $('grid').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=prod(b.dataset.p);
   if(p.off){toast(p.name+' está agotado. Para venderlo, quítelo en 🚫 Agotados','err');return;}openProd(p);});
@@ -1391,7 +1391,7 @@ $('cbCli').addEventListener('click',e=>{const pb=e.target.closest('[data-pick]')
   if(Object.values(CBU).includes(l.id))return toast('Ya se aplicó la bebida gratis de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 Bebida gratis aplicada: '+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v31',APPDATE='19/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='v32',APPDATE='19/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['total','Al total'],['prod','A un producto'],['cortesia','Cortesía (100%)']];
 const DESC_WHY=['Familiar','Amigo(a)','Cliente frecuente','Compensación'];
@@ -2813,8 +2813,10 @@ function webPoll(){if(!WEB.on)return;const since=S.get('weblast','')||'12h';
    ts = momento del último cambio: siempre gana la lista más reciente. */
 let AGTS=S.get('agotTs',0);
 const agotIds=()=>CAT.filter(p=>p.off&&!p.custom).map(p=>p.id);
-function agotPub(){S.set('agotPubAt',Date.now());
-  try{return fetch(WEB_URL,{method:'POST',body:JSON.stringify({topic:WEB_TOPIC,priority:1,title:'Aroma POS · agotados',message:JSON.stringify({app:'aroma',t:'agot',dev:DEVID,ids:agotIds(),ts:AGTS})})}).then(r=>r.ok).catch(()=>false);}catch(e){return Promise.resolve(false);}}
+let AGST='';
+function agotStR(){const e=$('agotSt');if(!e)return;const pa=S.get('agotPubAt',0);e.innerHTML=AGST==='send'?'⏳ Enviando al menú digital…':AGST==='err'?'<span style="color:var(--red)">⚠️ No se pudo enviar al menú digital (sin internet). Se reintenta solo.</span>':pa?'<span style="color:#1f8f4e">✓ Menú digital actualizado a las '+new Date(pa).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})+'</span>':'';}
+function agotPub(){S.set('agotPubAt',Date.now());AGST='send';agotStR();
+  try{return fetch(WEB_URL,{method:'POST',body:JSON.stringify({topic:WEB_TOPIC,priority:1,title:'Aroma POS · agotados',message:JSON.stringify({app:'aroma',t:'agot',dev:DEVID,ids:agotIds(),ts:AGTS})})}).then(r=>r.ok).catch(()=>false).then(ok=>{AGST=ok?'':'err';if(!ok)S.set('agotPubAt',0);agotStR();return ok;});}catch(e){AGST='err';agotStR();return Promise.resolve(false);}}
 let AGTMR=null;
 function agotChanged(){AGTS=Date.now();S.set('agotTs',AGTS);renderAgotChip();clearTimeout(AGTMR);AGTMR=setTimeout(()=>agotPub().then(ok=>{if(!ok){S.set('agotPubAt',0);toast('Sin internet: el menú digital se actualizará al volver la conexión','err');}}),1500);}
 function agotApply(m){if(!Array.isArray(m.ids)||!(+m.ts>AGTS))return;const on=new Set(m.ids),ch=[];
@@ -2827,7 +2829,7 @@ function renderAgotChip(){const n=CAT.filter(p=>p.off).length;$('agotTxt').inner
 function renderAgot(){const cats=MENU_CATS.filter(c=>CAT.some(p=>p.cat===c.id));const otros=CAT.filter(p=>!MENU_CATS.find(c=>c.id===p.cat));
   const row=p=>'<button class="ag-r'+(p.off?' on':'')+'" data-ag="'+p.id+'"><span><b>'+emoji(p)+' '+esc(p.name)+'</b>'+(p.off?'<small>Agotado</small>':'')+'</span><span class="sw'+(p.off?' on':'')+'"></span></button>';
   $('agotBody').innerHTML=cats.map(c=>'<div class="ag-g">'+esc(c.name)+'</div>'+CAT.filter(p=>p.cat===c.id).map(row).join('')).join('')+(otros.length?'<div class="ag-g">Otros</div>'+otros.map(row).join(''):'');}
-$('agotChip').onclick=()=>{renderAgot();openM('mAgot');};
+$('agotChip').onclick=()=>{renderAgot();agotStR();openM('mAgot');};
 $('agotBody').addEventListener('click',e=>{const b=e.target.closest('[data-ag]');if(!b)return;const p=prod(b.dataset.ag);if(!p)return;
   p.off=!p.off;log(p.off?'Marcar agotado':'Quitar agotado',p.name);saveCat();agotChanged();renderAgot();try{renderGrid();}catch(x){}toast(p.name+(p.off?' marcado como agotado':' disponible de nuevo'));});
 $('agotNone').onclick=()=>{const L=CAT.filter(p=>p.off);if(!L.length){toast('No hay nada marcado como agotado');return;}
@@ -2835,7 +2837,7 @@ $('agotNone').onclick=()=>{const L=CAT.filter(p=>p.off);if(!L.length){toast('No 
 renderAgotChip();
 /* primera vez con esta versión: si ya había agotados marcados, se publican */
 if(!AGTS&&agotIds().length){AGTS=Date.now();S.set('agotTs',AGTS);}
-setTimeout(function agotKeep(){const pa=S.get('agotPubAt',0);if(AGTS&&(!pa||agotIds().length&&Date.now()-pa>3*3600e3))agotPub().then(ok=>{if(!ok)S.set('agotPubAt',0);});setTimeout(agotKeep,10*60e3);},8000);
+setTimeout(function agotKeep(){const pa=S.get('agotPubAt',0);if(AGTS&&(!pa||agotIds().length&&Date.now()-pa>3*3600e3))agotPub().then(ok=>{if(!ok)S.set('agotPubAt',0);});setTimeout(agotKeep,S.get('agotPubAt',0)?10*60e3:60e3);},8000);
 
 let ACTX=null;
 function beep(){if(!WEB.sound)return;try{ACTX=ACTX||new (window.AudioContext||window.webkitAudioContext)();if(ACTX.state==='suspended')ACTX.resume();const t=ACTX.currentTime;
