@@ -1,0 +1,12 @@
+{
+ "nota": "Agotados que se marcan desde aquí (respaldo mientras el POS no puede avisar al menú). Gana la lista más reciente entre este archivo y el POS.",
+ "ids": [
+  "matcha-latte",
+  "iced-matcha-latte",
+  "frappe-matcha",
+  "matcha-fresa",
+  "taro-latte",
+  "frappe-taro"
+ ],
+ "ts": 1797705136328
+}

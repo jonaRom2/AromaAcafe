@@ -586,10 +586,12 @@ const isOff=id=>AGOT.has(id);
 const flavOff=f=>!!(FLAV[f]&&isOff(FLAV[f]));
 function prodOff(p){return isOff(p.id)||!!(p.flavors&&p.flavors.every(flavOff));}
 const lineOff=l=>isOff(l.pid)||!!(l.flavor&&flavOff(l.flavor));
-const MENU_VER='v3 · 19/12/2026';let agotAt=0,agotSt='…';
+const MENU_VER='v4 · 19/12/2026';let agotAt=0,agotSt='…',agotNet='';
 function mverR(){const e=document.getElementById('mver');if(e)e.textContent='Menú '+MENU_VER+' · '+agotSt;}
 function loadAgot(){agotAt=Date.now();
-  fetch(WEB_URL+WEB_TOPIC+'/json?poll=1&since=12h',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject(new Error('error '+r.status))).then(t=>{let best=null;
+  const fileP=fetch('agotados.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  fetch(WEB_URL+WEB_TOPIC+'/json?poll=1&since=12h',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject(new Error('error '+r.status))).catch(e=>{agotNet=e&&e.message||'error';return '';}).then(t=>fileP.then(fj=>[t,fj])).then(([t,fj])=>{let best=null;
+    if(fj&&Array.isArray(fj.ids))best={ids:fj.ids,ts:+fj.ts||0};
     t.split('\n').forEach(l=>{if(!l.trim())return;try{const d=JSON.parse(l);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);
       if(m&&m.app==='aroma'&&m.t==='agot'&&Array.isArray(m.ids)&&(!best||+m.ts>+best.ts))best=m;}catch(e){}});
     const ids=best?best.ids.filter(x=>typeof x==='string'):[];const key=a=>a.slice().sort().join('|');
