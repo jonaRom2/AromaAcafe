@@ -541,7 +541,20 @@ const GROUPS=['Bebidas','Combos','Alimentos','Para llevar a casa'];
 const prodsOf=id=>id==='sin-cafe'?PRODUCTS.filter(p=>p.nocafe):id==='descafeinado'?PRODUCTS.filter(p=>p.decaf&&p.cat!=='combos'):PRODUCTS.filter(p=>p.cat===id);
 const money=n=>'$'+n;
 /* pedidos directos al punto de venta (mismo canal que escucha el POS) */
-const WEB_TOPIC='aromacafe-teh-pedidos-k7x2m9q4',WEB_URL='https://ntfy.sh/',MESAS=4;
+const MESAS=4;
+const FB='https://aromaacafe-default-rtdb.firebaseio.com/aroma';
+/* Firebase Realtime Database (REST): mensajes en /aroma/msgs (claves push en orden de tiempo) y agotados en /aroma/agotados */
+const PUSHC='-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+function pushKeyAt(ms){let k='';ms=Math.max(0,Math.floor(ms));for(let i=0;i<8;i++){k=PUSHC.charAt(ms%64)+k;ms=Math.floor(ms/64);}return k;}
+function fbMsgsUrl(from){return FB+'/msgs.json?orderBy=%22%24key%22&startAt=%22'+encodeURIComponent(from)+'%22';}
+function fbPost(obj,keep){try{return fetch(FB+'/msgs.json',{method:'POST',keepalive:!!keep,body:JSON.stringify({m:JSON.stringify(obj),t:{'.sv':'timestamp'}})}).then(r=>r.ok).catch(()=>false);}catch(e){return Promise.resolve(false);}}
+/* convierte cada mensaje de Firebase al formato que ya entienden los manejadores: {event,id,time,message} */
+function fbEach(data,base,cb){if(!data||typeof data!=='object')return;if(base){cb(base,data);return;}Object.keys(data).sort().forEach(k=>cb(k,data[k]));}
+function fbStream(url,onMsg){const es=new EventSource(url);
+  const h=e=>{let d;try{d=JSON.parse(e.data);}catch(x){return;}if(!d||d.data==null)return;const parts=String(d.path||'/').split('/').filter(Boolean);
+    if(parts.length>1)return;fbEach(d.data,parts[0]||'',(k,v)=>{if(v&&typeof v.m==='string')onMsg({event:'message',id:k,time:(+v.t||0)/1000,message:v.m});});};
+  es.addEventListener('put',h);es.addEventListener('patch',h);return es;}
+
 function isHot(p){if(!p)return false;if(p.cat==='calientes'||p.id==='matcha-latte')return true;
   if(p.cat==='combos'&&p.includes){const t=p.includes.join(' ').toLowerCase();return /(americano|latte|capuchino|olla|chocolate|moka|caliente)/.test(t)&&!/frapp/.test(t);}return false;}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -578,7 +591,7 @@ function addLine(l){
   if(f) f.qty+=l.qty; else cart.push(Object.assign({key:key},l));
   save(); updateCartUI(true);
 }
-/* ---------- agotados: los marca el POS (botón 🚫 Agotados) y llegan por el canal de ntfy ---------- */
+/* ---------- agotados: los marca el POS (botón 🚫 Agotados) y llegan por Firebase (/aroma/agotados) ---------- */
 let AGOT=new Set();
 try{const c=JSON.parse(sessionStorage.getItem('aroma_agot')||'null');if(Array.isArray(c))AGOT=new Set(c);}catch(e){}
 const FLAV={"Enchilada":"torta-de-enchilada","Milanesa":"torta-de-milanesa","Jamón":"torta-de-jamon","Oreo":"frappe-oreo","Moka":"frappe-moka","Clásico":"frappe-clasico","Caramelo":"frappe-caramelo","Cajeta":"frappe-cajeta","Cheesecake":"cheesecake","Pastel de Zanahoria":"pastel-de-zanahoria","Tarta de Manzana":"tarta-de-manzana"};
@@ -586,14 +599,18 @@ const isOff=id=>AGOT.has(id);
 const flavOff=f=>!!(FLAV[f]&&isOff(FLAV[f]));
 function prodOff(p){return isOff(p.id)||!!(p.flavors&&p.flavors.every(flavOff));}
 const lineOff=l=>isOff(l.pid)||!!(l.flavor&&flavOff(l.flavor));
-const MENU_VER='v4 · 19/12/2026';let agotAt=0,agotSt='…',agotNet='';
+const MENU_VER='v5 · 19/12/2026';let agotAt=0,agotSt='…',agotNet='';
 function mverR(){const e=document.getElementById('mver');if(e)e.textContent='Menú '+MENU_VER+' · '+agotSt;}
+let agotES=null;
 function loadAgot(){agotAt=Date.now();
   const fileP=fetch('agotados.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-  fetch(WEB_URL+WEB_TOPIC+'/json?poll=1&since=12h',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject(new Error('error '+r.status))).catch(e=>{agotNet=e&&e.message||'error';return '';}).then(t=>fileP.then(fj=>[t,fj])).then(([t,fj])=>{let best=null;
+  fetch(FB+'/agotados.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(new Error('error '+r.status))).catch(e=>{agotNet=e&&e.message||'error';return undefined;}).then(fb=>fileP.then(fj=>applyAgot(fb,fj)));
+  if(!agotES&&'EventSource' in window){try{agotES=new EventSource(FB+'/agotados.json');agotES.addEventListener('put',e=>{try{const d=JSON.parse(e.data);if(d.path==='/')fileP.then(fj=>applyAgot(d.data,fj));else loadAgot();}catch(x){}});}catch(x){}}}
+function applyAgot(fb,fj){let best=null;
     if(fj&&Array.isArray(fj.ids))best={ids:fj.ids,ts:+fj.ts||0};
-    t.split('\n').forEach(l=>{if(!l.trim())return;try{const d=JSON.parse(l);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);
-      if(m&&m.app==='aroma'&&m.t==='agot'&&Array.isArray(m.ids)&&(!best||+m.ts>+best.ts))best=m;}catch(e){}});
+    if(fb&&Array.isArray(fb.ids)&&(!best||+fb.ts>+best.ts))best=fb;
+    else if(fb&&!fb.ids&&+fb.ts&&(!best||+fb.ts>+best.ts))best={ids:[],ts:+fb.ts};
+    if(fb===undefined&&!best){agotSt='sin conexión con barra ('+agotNet+')';mverR();return;}
     const ids=best?best.ids.filter(x=>typeof x==='string'):[];const key=a=>a.slice().sort().join('|');
     agotSt=(ids.length?ids.length+' agotado'+(ids.length>1?'s':''):'sin agotados')+(best?' ('+new Date(+best.ts).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})+')':'');mverR();
     if(key(ids)===key([...AGOT]))return;
@@ -604,9 +621,9 @@ function loadAgot(){agotAt=Date.now();
       if(rel.some(x=>before.has(x)!==AGOT.has(x)))route();}
     else if(currentView==='home'||currentView==='cat'){const y=window.scrollY;route();window.scrollTo(0,y);}
     else if(currentView==='cart')renderCart();
-  }).catch(e=>{agotSt='sin conexión con barra'+(e&&e.message?' ('+e.message+')':'');mverR();});}
+}
 mverR();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-agotAt>120000)loadAgot();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-agotAt>60000)loadAgot();});
 setInterval(()=>{if(document.visibilityState==='visible')loadAgot();},300000);
 function updateCartUI(bump){
   const n=cartCount();
@@ -983,7 +1000,7 @@ function sendOrder(){
 function newOid(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let x='W';for(let i=0;i<5;i++)x+=a[Math.floor(Math.random()*a.length)];return x;}
 function webOrder(notes){return {app:'aroma',t:'ord',v:1,oid:newOid(),ts:Date.now(),mesa:ORD.where==='mesa'?+ORD.mesa:0,nombre:ORD.name,cuando:ORD.where==='mesa'?'':whenText(),pago:ORD.pay,nota:notes,total:cartTotal(),
   items:cart.map(i=>({pid:i.pid,name:i.name,detail:i.detail,price:i.price,qty:i.qty,si:i.si||0,milk:i.milk||'',flavor:i.flavor||'',temp:i.temp||'',decaf:!!i.decaf}))};}
-function postOrder(o,keep){try{return fetch(WEB_URL,{method:'POST',keepalive:!!keep,body:JSON.stringify({topic:WEB_TOPIC,title:(o.mesa?'Mesa '+o.mesa:'Para recoger')+' · '+o.nombre,message:JSON.stringify(o),tags:['coffee']})}).then(r=>r.ok).catch(()=>false);}catch(e){return Promise.resolve(false);}}
+function postOrder(o,keep){return fbPost(o,keep);}
 function clearCart(){cart=[];save();try{sessionStorage.removeItem('aroma_notes');}catch(e){}updateCartUI();}
 function saveWeb(o){try{localStorage.setItem('aroma_web',JSON.stringify({o,st:'sent'}));}catch(e){}}
 function lastWeb(){try{const w=JSON.parse(localStorage.getItem('aroma_web')||'null');return w&&Date.now()-w.o.ts<6*3600e3?w:null;}catch(e){return null;}}
@@ -1016,12 +1033,11 @@ function renderStatus(){currentView='estado';const w=lastWeb();
   if(st!=='listo'&&st!=='rech')watchWeb(o);
 }
 function watchWeb(o){if(ESS)return;if(!('EventSource' in window))return;
-  try{ESS=new EventSource(WEB_URL+WEB_TOPIC+'/sse?since='+Math.floor(o.ts/1000-60));}catch(e){return;}
-  ESS.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);if(!m||m.app!=='aroma'||m.t!=='st'||m.oid!==o.oid)return;
+  try{ESS=fbStream(fbMsgsUrl(pushKeyAt(o.ts-60000)),d=>{try{const m=JSON.parse(d.message);if(!m||m.app!=='aroma'||m.t!=='st'||m.oid!==o.oid)return;
     const w=lastWeb();if(!w||w.o.oid!==o.oid)return;const rank={sent:0,ok:1,listo:2,rech:2};if((rank[m.st]||0)<=(rank[w.st]||0))return;
     w.st=m.st;localStorage.setItem('aroma_web',JSON.stringify(w));
     if(m.st==='listo'||m.st==='rech'){try{navigator.vibrate&&navigator.vibrate([300,150,300]);}catch(x){}stopWatch();}
-    if(currentView==='estado')renderStatus();}catch(x){}};}
+    if(currentView==='estado')renderStatus();}catch(x){}});}catch(e){}}
 function stopWatch(){if(ESS){try{ESS.close();}catch(e){}ESS=null;}}
 
 /* ---------- aviso ---------- */

@@ -1391,7 +1391,7 @@ $('cbCli').addEventListener('click',e=>{const pb=e.target.closest('[data-pick]')
   if(Object.values(CBU).includes(l.id))return toast('Ya se aplicó la bebida gratis de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 Bebida gratis aplicada: '+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v33',APPDATE='19/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='v34',APPDATE='19/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['total','Al total'],['prod','A un producto'],['cortesia','Cortesía (100%)']];
 const DESC_WHY=['Familiar','Amigo(a)','Cliente frecuente','Compensación'];
@@ -2781,15 +2781,26 @@ function syncMenuFlavors(){const c=S.get('catalogo2',null);if(!c)return;let ch=f
 syncMenuFlavors();
 
 /* ================= PEDIDOS DESDE EL MENÚ DIGITAL =================
-   El menú (jonarom2.github.io/AromaAcafe) publica el pedido en un canal de ntfy.sh;
+   El menú (jonarom2.github.io/AromaAcafe) publica el pedido en Firebase (antes ntfy.sh, que dejó de aceptar envíos desde el navegador);
    cada tablet escucha el canal y avisa. Aceptar/rechazar se publica en el mismo canal
    para que la otra tablet y el celular del cliente se enteren. */
-const WEB_TOPIC='aromacafe-teh-pedidos-k7x2m9q4',WEB_URL='https://ntfy.sh/';
+const FB='https://aromaacafe-default-rtdb.firebaseio.com/aroma';
+/* Firebase Realtime Database (REST): mensajes en /aroma/msgs (claves push en orden de tiempo) y agotados en /aroma/agotados */
+const PUSHC='-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+function pushKeyAt(ms){let k='';ms=Math.max(0,Math.floor(ms));for(let i=0;i<8;i++){k=PUSHC.charAt(ms%64)+k;ms=Math.floor(ms/64);}return k;}
+function fbMsgsUrl(from){return FB+'/msgs.json?orderBy=%22%24key%22&startAt=%22'+encodeURIComponent(from)+'%22';}
+function fbPost(obj,keep){try{return fetch(FB+'/msgs.json',{method:'POST',keepalive:!!keep,body:JSON.stringify({m:JSON.stringify(obj),t:{'.sv':'timestamp'}})}).then(r=>r.ok).catch(()=>false);}catch(e){return Promise.resolve(false);}}
+/* convierte cada mensaje de Firebase al formato que ya entienden los manejadores: {event,id,time,message} */
+function fbEach(data,base,cb){if(!data||typeof data!=='object')return;if(base){cb(base,data);return;}Object.keys(data).sort().forEach(k=>cb(k,data[k]));}
+function fbStream(url,onMsg){const es=new EventSource(url);
+  const h=e=>{let d;try{d=JSON.parse(e.data);}catch(x){return;}if(!d||d.data==null)return;const parts=String(d.path||'/').split('/').filter(Boolean);
+    if(parts.length>1)return;fbEach(d.data,parts[0]||'',(k,v)=>{if(v&&typeof v.m==='string')onMsg({event:'message',id:k,time:(+v.t||0)/1000,message:v.m});});};
+  es.addEventListener('put',h);es.addEventListener('patch',h);return es;}
 let WEB=S.get('webcfg',{on:true,sound:true});let WEBQ=S.get('webq',[]);let WEBSEEN=S.get('webseen',[]);
 let DEVID=S.get('devid','');if(!DEVID){DEVID='t'+uid();S.set('devid',DEVID);}
 const saveWebQ=()=>S.set('webq',WEBQ),saveSeen=()=>S.set('webseen',WEBSEEN.slice(-500));
 let WEBST='off',WES=null,WEBLAST=0;
-function webPub(obj){try{return fetch(WEB_URL,{method:'POST',body:JSON.stringify({topic:WEB_TOPIC,message:JSON.stringify(Object.assign({app:'aroma',dev:DEVID},obj)),title:'Aroma POS',tags:['coffee']})}).then(r=>r.ok).catch(()=>false);}catch(e){return Promise.resolve(false);}}
+function webPub(obj){return fbPost(Object.assign({app:'aroma',dev:DEVID},obj));}
 function webWhere(m){return +m.mesa?'🪑 Mesa '+m.mesa:'🏪 Para recoger'+(m.cuando?' · '+m.cuando:'');}
 function webHandle(ev){if(!ev||ev.event&&ev.event!=='message')return;let m;try{m=JSON.parse(ev.message);}catch(e){return;}
   if(m&&m.app==='aroma'&&m.t==='agot'){agotApply(m);return;}
@@ -2799,32 +2810,36 @@ function webHandle(ev){if(!ev||ev.event&&ev.event!=='message')return;let m;try{m
   else if(m.t==='st'&&m.dev!==DEVID&&(m.st==='ok'||m.st==='rech')){const k=WEBQ.findIndex(x=>x.oid===m.oid);if(k<0)return;const x=WEBQ[k];WEBQ.splice(k,1);saveWebQ();if(!WEBSEEN.includes(m.oid)){WEBSEEN.push(m.oid);saveSeen();}renderWebChip();if($('mWeb').classList.contains('on'))renderWeb();toast('Pedido de '+(x.nombre||'cliente')+(m.st==='rech'?' rechazado':' aceptado')+' en la otra tablet');}}
 function webConnect(){if(WES){try{WES.close();}catch(e){}WES=null;}if(!WEB.on){WEBST='off';renderWebChip();renderWebAdmin();return;}
   if(!('EventSource' in window)){WEBST='poll';webPoll();return;}
-  const since=S.get('weblast','')||'12h';WEBST='conn';
-  try{WES=new EventSource(WEB_URL+WEB_TOPIC+'/sse?since='+encodeURIComponent(since));}catch(e){WEBST='err';renderWebAdmin();return;}
+  WEBST='conn';
+  try{WES=fbStream(fbMsgsUrl(webFrom()),d=>{webSeenKey(d.id);webHandle(d);});}catch(e){WEBST='err';renderWebAdmin();return;}
   WES.onopen=()=>{WEBST='ok';renderWebAdmin();};
-  WES.onerror=()=>{WEBST=navigator.onLine===false?'offline':'err';renderWebAdmin();};
-  WES.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.id&&d.event==='message')S.set('weblast',d.id);webHandle(d);}catch(x){}};}
-function webPoll(){if(!WEB.on)return;const since=S.get('weblast','')||'12h';
-  fetch(WEB_URL+WEB_TOPIC+'/json?poll=1&since='+encodeURIComponent(since)).then(r=>r.text()).then(t=>{if(WEBST!=='ok')WEBST='poll';t.split('\n').forEach(l=>{if(!l.trim())return;try{const d=JSON.parse(l);if(d.id&&d.event==='message')S.set('weblast',d.id);webHandle(d);}catch(e){}});renderWebAdmin();}).catch(()=>{});}
+  WES.onerror=()=>{WEBST=navigator.onLine===false?'offline':'err';renderWebAdmin();};}
+/* desde dónde leer: el último mensaje visto, o las últimas 12 h */
+function webFrom(){const l=S.get('fblast','');const min=pushKeyAt(Date.now()-12*3600e3);return l&&l>min?l:min;}
+function webSeenKey(k){if(k&&k>S.get('fblast',''))S.set('fblast',k);}
+function webPoll(){if(!WEB.on)return;
+  fetch(fbMsgsUrl(webFrom())).then(r=>r.json()).then(d=>{if(WEBST!=='ok')WEBST='poll';fbEach(d,'',(k,v)=>{if(v&&typeof v.m==='string'){webSeenKey(k);webHandle({event:'message',id:k,time:(+v.t||0)/1000,message:v.m});}});renderWebAdmin();}).catch(()=>{});}
 /* ================= AGOTADOS =================
-   La lista de agotados se publica en el mismo canal de ntfy: el menú digital la lee al abrirse
-   (muestra "Agotado por ahora" y no deja pedirlo) y la otra tablet la copia. ntfy guarda los
-   mensajes 12 h, por eso se vuelve a publicar cada 3 h mientras haya algo agotado.
+   La lista se guarda en Firebase (/aroma/agotados): el menú digital la lee y la escucha en vivo
+   (muestra "Agotado por ahora" y no deja pedirlo). También va como mensaje para que la otra tablet la copie.
    ts = momento del último cambio: siempre gana la lista más reciente. */
 let AGTS=S.get('agotTs',0);
 const agotIds=()=>CAT.filter(p=>p.off&&!p.custom).map(p=>p.id);
 let AGST='';
 function agotStR(){const e=$('agotSt');if(!e)return;const pa=S.get('agotPubAt',0);e.innerHTML=AGST==='send'?'⏳ Enviando al menú digital…':AGST==='err'?'<span style="color:var(--red)">⚠️ No se pudo enviar al menú digital ('+esc(AGERR||'sin conexión')+'). Se reintenta solo.</span>':pa?'<span style="color:#1f8f4e">✓ Menú digital actualizado a las '+new Date(pa).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})+'</span>':'';}
 let AGERR='';
-function agotPub(){S.set('agotPubAt',Date.now());AGST='send';agotStR();
-  const body=JSON.stringify({topic:WEB_TOPIC,message:JSON.stringify({app:'aroma',t:'agot',dev:DEVID,ids:agotIds(),ts:AGTS}),title:'Aroma POS',tags:['coffee']});
-  const done=ok=>{AGST=ok?'':'err';if(ok)AGERR='';else S.set('agotPubAt',0);agotStR();return ok;};
-  try{return fetch(WEB_URL,{method:'POST',body}).then(r=>{if(!r.ok)AGERR='error '+r.status;return r.ok;},e=>{AGERR=(e&&e.message)||'sin respuesta';return false;}).then(done);}catch(e){AGERR=e.message;return Promise.resolve(done(false));}}
+function agotPub(){AGST='send';agotStR();
+  const st={app:'aroma',t:'agot',dev:DEVID,ids:agotIds(),ts:AGTS};
+  const done=ok=>{AGST=ok?'':'err';if(ok){AGERR='';S.set('agotPend',false);S.set('agotPubAt',Date.now());}agotStR();return ok;};
+  try{return fetch(FB+'/agotados.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(new Error('error '+r.status))).then(cur=>{
+      if(cur&&+cur.ts>AGTS){agotApply(cur);return true;}  /* en Firebase hay una lista más nueva (de la otra tablet): se toma esa */
+      return fetch(FB+'/agotados.json',{method:'PUT',body:JSON.stringify(st)}).then(r=>{if(!r.ok)AGERR='error '+r.status;else fbPost(st);return r.ok;});})
+    .catch(e=>{AGERR=(e&&e.message)||'sin respuesta';return false;}).then(done);}catch(e){AGERR=e.message;return Promise.resolve(done(false));}}
 let AGTMR=null;
-function agotChanged(){AGTS=Date.now();S.set('agotTs',AGTS);renderAgotChip();clearTimeout(AGTMR);AGTMR=setTimeout(()=>agotPub().then(ok=>{if(!ok){S.set('agotPubAt',0);toast('No se pudo avisar al menú digital ('+(AGERR||'sin conexión')+'). Se reintenta solo.','err');}}),1500);}
-function agotApply(m){if(!Array.isArray(m.ids)||!(+m.ts>AGTS))return;const on=new Set(m.ids),ch=[];
+function agotChanged(){AGTS=Date.now();S.set('agotTs',AGTS);S.set('agotPend',true);renderAgotChip();clearTimeout(AGTMR);AGTMR=setTimeout(()=>agotPub().then(ok=>{if(!ok){toast('No se pudo avisar al menú digital ('+(AGERR||'sin conexión')+'). Se reintenta solo.','err');}}),1500);}
+function agotApply(m){if(!m||!(+m.ts>AGTS))return;const on=new Set(Array.isArray(m.ids)?m.ids:[]),ch=[];
   CAT.forEach(p=>{if(p.custom)return;const o=on.has(p.id);if(!!p.off!==o){p.off=o;ch.push((o?'🚫 ':'✅ ')+p.name);}});
-  AGTS=+m.ts;S.set('agotTs',AGTS);
+  AGTS=+m.ts;S.set('agotTs',AGTS);S.set('agotPend',false);S.set('agotPubAt',Date.now());
   if(ch.length){saveCat();try{log('Agotados desde la otra tablet',ch.join(', '));}catch(e){}try{renderGrid();}catch(e){}if(curTab==='adm')try{renderAdmin();}catch(e){}
     if($('mAgot').classList.contains('on'))renderAgot();if(m.dev!==DEVID)toast('Agotados actualizados desde la otra tablet');}
   renderAgotChip();}
@@ -2839,8 +2854,10 @@ $('agotNone').onclick=()=>{const L=CAT.filter(p=>p.off);if(!L.length){toast('No 
   L.forEach(p=>p.off=false);log('Quitar agotado',L.map(p=>p.name).join(', '));saveCat();agotChanged();renderAgot();try{renderGrid();}catch(x){}toast('Todo disponible de nuevo');};
 renderAgotChip();
 /* primera vez con esta versión: si ya había agotados marcados, se publican */
-if(!AGTS&&agotIds().length){AGTS=Date.now();S.set('agotTs',AGTS);}
-setTimeout(function agotKeep(){const pa=S.get('agotPubAt',0);if(AGTS&&(!pa||agotIds().length&&Date.now()-pa>3*3600e3))agotPub().then(ok=>{if(!ok)S.set('agotPubAt',0);});setTimeout(agotKeep,S.get('agotPubAt',0)?10*60e3:60e3);},8000);
+if(!AGTS&&agotIds().length){AGTS=Date.now();S.set('agotTs',AGTS);S.set('agotPend',true);}
+/* al abrir: tomar la lista guardada en Firebase si es más nueva que la de esta tablet */
+setTimeout(()=>{fetch(FB+'/agotados.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(cur=>{if(cur)agotApply(cur);}).catch(()=>{});},3000);
+setTimeout(function agotKeep(){if(S.get('agotPend',false))agotPub();setTimeout(agotKeep,60e3);},8000);
 
 let ACTX=null;
 function beep(){if(!WEB.sound)return;try{ACTX=ACTX||new (window.AudioContext||window.webkitAudioContext)();if(ACTX.state==='suspended')ACTX.resume();const t=ACTX.currentTime;
