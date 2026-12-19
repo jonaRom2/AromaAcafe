@@ -1391,7 +1391,7 @@ $('cbCli').addEventListener('click',e=>{const pb=e.target.closest('[data-pick]')
   if(Object.values(CBU).includes(l.id))return toast('Ya se aplicó la bebida gratis de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 Bebida gratis aplicada: '+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v32',APPDATE='19/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='v33',APPDATE='19/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['total','Al total'],['prod','A un producto'],['cortesia','Cortesía (100%)']];
 const DESC_WHY=['Familiar','Amigo(a)','Cliente frecuente','Compensación'];
@@ -2814,11 +2814,14 @@ function webPoll(){if(!WEB.on)return;const since=S.get('weblast','')||'12h';
 let AGTS=S.get('agotTs',0);
 const agotIds=()=>CAT.filter(p=>p.off&&!p.custom).map(p=>p.id);
 let AGST='';
-function agotStR(){const e=$('agotSt');if(!e)return;const pa=S.get('agotPubAt',0);e.innerHTML=AGST==='send'?'⏳ Enviando al menú digital…':AGST==='err'?'<span style="color:var(--red)">⚠️ No se pudo enviar al menú digital (sin internet). Se reintenta solo.</span>':pa?'<span style="color:#1f8f4e">✓ Menú digital actualizado a las '+new Date(pa).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})+'</span>':'';}
+function agotStR(){const e=$('agotSt');if(!e)return;const pa=S.get('agotPubAt',0);e.innerHTML=AGST==='send'?'⏳ Enviando al menú digital…':AGST==='err'?'<span style="color:var(--red)">⚠️ No se pudo enviar al menú digital ('+esc(AGERR||'sin conexión')+'). Se reintenta solo.</span>':pa?'<span style="color:#1f8f4e">✓ Menú digital actualizado a las '+new Date(pa).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})+'</span>':'';}
+let AGERR='';
 function agotPub(){S.set('agotPubAt',Date.now());AGST='send';agotStR();
-  try{return fetch(WEB_URL,{method:'POST',body:JSON.stringify({topic:WEB_TOPIC,priority:1,title:'Aroma POS · agotados',message:JSON.stringify({app:'aroma',t:'agot',dev:DEVID,ids:agotIds(),ts:AGTS})})}).then(r=>r.ok).catch(()=>false).then(ok=>{AGST=ok?'':'err';if(!ok)S.set('agotPubAt',0);agotStR();return ok;});}catch(e){AGST='err';agotStR();return Promise.resolve(false);}}
+  const body=JSON.stringify({topic:WEB_TOPIC,message:JSON.stringify({app:'aroma',t:'agot',dev:DEVID,ids:agotIds(),ts:AGTS}),title:'Aroma POS',tags:['coffee']});
+  const done=ok=>{AGST=ok?'':'err';if(ok)AGERR='';else S.set('agotPubAt',0);agotStR();return ok;};
+  try{return fetch(WEB_URL,{method:'POST',body}).then(r=>{if(!r.ok)AGERR='error '+r.status;return r.ok;},e=>{AGERR=(e&&e.message)||'sin respuesta';return false;}).then(done);}catch(e){AGERR=e.message;return Promise.resolve(done(false));}}
 let AGTMR=null;
-function agotChanged(){AGTS=Date.now();S.set('agotTs',AGTS);renderAgotChip();clearTimeout(AGTMR);AGTMR=setTimeout(()=>agotPub().then(ok=>{if(!ok){S.set('agotPubAt',0);toast('Sin internet: el menú digital se actualizará al volver la conexión','err');}}),1500);}
+function agotChanged(){AGTS=Date.now();S.set('agotTs',AGTS);renderAgotChip();clearTimeout(AGTMR);AGTMR=setTimeout(()=>agotPub().then(ok=>{if(!ok){S.set('agotPubAt',0);toast('No se pudo avisar al menú digital ('+(AGERR||'sin conexión')+'). Se reintenta solo.','err');}}),1500);}
 function agotApply(m){if(!Array.isArray(m.ids)||!(+m.ts>AGTS))return;const on=new Set(m.ids),ch=[];
   CAT.forEach(p=>{if(p.custom)return;const o=on.has(p.id);if(!!p.off!==o){p.off=o;ch.push((o?'🚫 ':'✅ ')+p.name);}});
   AGTS=+m.ts;S.set('agotTs',AGTS);
