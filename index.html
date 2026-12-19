@@ -44,17 +44,17 @@ button{cursor:pointer;}
 .skip:focus{top:10px;}
 
 /* ===== FONDO ANIMADO (detrás de todo) ===== */
-.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict;transform:translateZ(0);
   background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(255,255,255,.55),transparent 65%),
              radial-gradient(ellipse 60% 40% at 50% 100%,rgba(200,160,120,.22),transparent 60%);}
-.blob{position:absolute;border-radius:50%;filter:blur(70px);will-change:transform;}
-.blob.b1{width:70vmax;height:70vmax;left:-25vmax;top:-10vmax;background:radial-gradient(circle,rgba(200,129,58,.32),transparent 68%);animation:d1 26s ease-in-out infinite alternate;}
+.blob{position:absolute;border-radius:50%;will-change:transform;}
+.blob.b1{width:70vmax;height:70vmax;left:-25vmax;top:-10vmax;background:radial-gradient(circle,rgba(200,129,58,.32),transparent 72%);animation:d1 26s ease-in-out infinite alternate;}
 .blob.b2{width:60vmax;height:60vmax;right:-22vmax;top:25vh;background:radial-gradient(circle,rgba(255,255,255,.8),transparent 66%);animation:d2 32s ease-in-out infinite alternate;}
 .blob.b3{width:65vmax;height:65vmax;left:-10vmax;bottom:-30vmax;background:radial-gradient(circle,rgba(150,92,52,.24),transparent 68%);animation:d3 30s ease-in-out infinite alternate;}
-@keyframes d1{to{transform:translate3d(18vmax,22vmax,0) scale(1.18)}}
-@keyframes d2{to{transform:translate3d(-20vmax,-14vmax,0) scale(.9)}}
-@keyframes d3{to{transform:translate3d(24vmax,-16vmax,0) scale(1.15)}}
-.bg img{position:absolute;bottom:-160px;left:var(--x);width:var(--s);opacity:0;animation:rise var(--d) linear var(--dl) infinite;}
+@keyframes d1{to{transform:translate3d(18vmax,22vmax,0)}}
+@keyframes d2{to{transform:translate3d(-20vmax,-14vmax,0)}}
+@keyframes d3{to{transform:translate3d(24vmax,-16vmax,0)}}
+.bg img{position:absolute;bottom:-160px;left:var(--x);width:var(--s);opacity:0;will-change:transform,opacity;animation:rise var(--d) linear var(--dl) infinite;}
 @keyframes rise{0%{transform:translate3d(0,0,0) rotate(var(--r0));opacity:0}10%{opacity:var(--o)}50%{transform:translate3d(var(--sw),-62vh,0) rotate(calc(var(--r0) + var(--rr)*.5))}90%{opacity:var(--o)}100%{transform:translate3d(calc(var(--sw)*-1),-130vh,0) rotate(calc(var(--r0) + var(--rr)));opacity:0}}
 
 /* ===== BIENVENIDA ===== */
@@ -463,6 +463,11 @@ html.night .oc input:checked ~ .chk{background:#c9a227;border-color:#c9a227;}
 html.night .open-badge.closed{color:#f09a9a;border-color:rgba(230,120,120,.45);}
 html.night .oc.dc .box{border-color:rgba(201,162,39,.75);box-shadow:0 0 22px -6px rgba(201,162,39,.55);}
 
+/* Mientras se desliza: se congelan las animaciones decorativas (se reanudan al soltar) */
+html.scrolling .bg *,html.scrolling .hero *,html.scrolling .hero h1 em,html.scrolling .soon-card,html.scrolling .orn-row img,html.scrolling .nb .ic,html.scrolling .steam i{animation-play-state:paused!important;}
+/* En celulares el desenfoque detrás del encabezado y la barra inferior cuesta mucho al deslizar y casi no se nota */
+@media (hover:none){.top,.addbar{-webkit-backdrop-filter:none;backdrop-filter:none;}.top{background:rgba(240,229,216,.98);}html.night .top{background:rgba(13,11,9,.97);}}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}
   .bg img{display:none;}
@@ -560,8 +565,8 @@ function isHot(p){if(!p)return false;if(p.cat==='calientes'||p.id==='matcha-latt
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function fallbackImg(el,key){el.onerror=null;el.src=ILL[key]||ILL.cup;el.className='is-ill';}
 function pic(o,alt){
-  if(o.photo) return '<img class="is-photo" src="'+o.photo+'" alt="'+esc(alt||'')+'" loading="lazy" onerror="fallbackImg(this,\''+o.ill+'\')">';
-  return '<img class="is-ill" src="'+(ILL[o.ill]||ILL.cup)+'" alt="" loading="lazy">';
+  if(o.photo) return '<img class="is-photo" src="'+o.photo+'" alt="'+esc(alt||'')+'" loading="lazy" decoding="async" onerror="fallbackImg(this,\''+o.ill+'\')">';
+  return '<img class="is-ill" src="'+(ILL[o.ill]||ILL.cup)+'" alt="" loading="lazy" decoding="async">';
 }
 function priceLabel(p){
   if(p.ask) return 'Pregunte por el café del día';
@@ -599,7 +604,7 @@ const isOff=id=>AGOT.has(id);
 const flavOff=f=>!!(FLAV[f]&&isOff(FLAV[f]));
 function prodOff(p){return isOff(p.id)||!!(p.flavors&&p.flavors.every(flavOff));}
 const lineOff=l=>isOff(l.pid)||!!(l.flavor&&flavOff(l.flavor));
-const MENU_VER='v5 · 19/12/2026';let agotAt=0,agotSt='…',agotNet='';
+const MENU_VER='v6 · 19/12/2026';let agotAt=0,agotSt='…',agotNet='';
 function mverR(){const e=document.getElementById('mver');if(e)e.textContent='Menú '+MENU_VER+' · '+agotSt;}
 let agotES=null;
 function loadAgot(){agotAt=Date.now();
@@ -1087,12 +1092,15 @@ window.addEventListener('hashchange',route);
   if(location.hash&&location.hash.length>2) hide(); else setTimeout(hide,1500);
 })();
 
+/* ---------- congelar el fondo al deslizar ---------- */
+(function(){const h=document.documentElement;let t=0,on=false;
+  addEventListener('scroll',()=>{if(!on){on=true;h.classList.add('scrolling');}clearTimeout(t);t=setTimeout(()=>{on=false;h.classList.remove('scrolling');},180);},{passive:true});})();
 /* ---------- fondo animado ---------- */
 (function(){
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const bg=document.getElementById('bg');const r=(a,b)=>a+Math.random()*(b-a);
   const mobile=innerWidth<600;
-  const add=(url,s,o,d)=>{const im=new Image();im.src=url;im.alt='';
+  const add=(url,s,o,d)=>{const im=new Image();im.decoding='async';im.src=url;im.alt='';
     [['--x',r(2,92)+'%'],['--s',s+'px'],['--o',o],['--d',d+'s'],['--dl',(-Math.random()*d)+'s'],['--sw',r(-60,60)+'px'],['--r0',r(-30,30)+'deg'],['--rr',r(-120,120)+'deg']].forEach(p=>im.style.setProperty(p[0],p[1]));
     bg.appendChild(im);};
   for(let i=0;i<(mobile?6:10);i++)add(ORN.beans,r(22,38),r(.12,.22),r(24,38));
