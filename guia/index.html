@@ -578,6 +578,106 @@ a.wide-card { color: inherit; text-decoration: none; }
   @keyframes slide { from { transform: translateX(24px); opacity: .5; } to { transform: none; opacity: 1; } }
 }
 @media (prefers-reduced-motion: reduce) { .card, .nav .ico, .dial .ring-prog, .sw::after, .splash { transition: none; } }
+/* Ayúdeme a elegir: cuestionario tipo juego con productos reales del menú */
+.gm { display: flex; flex-direction: column; gap: 14px; padding-bottom: 28px; }
+.gm-top { display: flex; align-items: center; gap: 10px; }
+.gm-bar { flex: 1; height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+.gm-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #e0bd4a, #c9a227 55%, #a88720); transition: width .45s cubic-bezier(.2,.8,.2,1); }
+.gm-lvl { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-ink); font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gm-q { background: var(--surface); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow); padding: 18px 16px 16px; }
+.gm-q h3 { font-family: var(--display); font-weight: 600; font-size: clamp(27px, 7.6vw, 34px); line-height: 1.05; margin: 0; text-align: center; text-wrap: balance; }
+.gm-q .hint { text-align: center; color: var(--soft); font-size: 14px; margin: 6px 0 0; }
+.gm-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.gm-opt { position: relative; min-height: 112px; border-radius: 20px; background: var(--stage); border: 2px solid transparent; padding: 12px 10px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; transition: transform .12s, border-color .15s, background .15s; }
+.gm-opt:active { transform: scale(.95); }
+.gm-opt .e { font-size: 36px; line-height: 1.1; }
+.gm-opt b { font-size: 15.5px; font-weight: 900; line-height: 1.2; }
+.gm-opt small { font-size: 12px; color: var(--soft); line-height: 1.3; }
+.gm-opt .n { position: absolute; top: 8px; right: 8px; min-width: 26px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--surface); color: var(--muted); font-size: 11.5px; font-weight: 900; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.gm-opt[aria-pressed="true"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 18%, var(--surface)); }
+.gm-opt[aria-pressed="true"] .n { background: var(--gold); color: var(--on-gold); }
+.gm-opt:disabled { opacity: .38; cursor: default; }
+.gm-opt.wide { grid-column: 1 / -1; min-height: 64px; flex-direction: row; gap: 10px; }
+.gm-opt.wide .e { font-size: 26px; }
+.gm-nav { display: flex; gap: 10px; margin-top: 14px; }
+.gm-nav .btn { flex: 1; }
+.gm-nav .btn.tonal:disabled { opacity: .4; }
+.gm-tray { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 12px 0 12px; }
+.gm-tray .th { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 14px; }
+.gm-tray .th b { font-family: var(--display); font-weight: 600; font-size: 20px; }
+.gm-tray .th span { font-size: 13px; color: var(--soft); }
+.gm-tray .th .num { font-family: var(--display); font-size: 26px; color: var(--gold-ink); font-weight: 600; font-variant-numeric: tabular-nums; display: inline-block; }
+.gm-tray .num.bump { animation: gmBump .45s; }
+.gm-strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 10px 14px 2px; }
+.gm-strip::-webkit-scrollbar { display: none; }
+.gm-mini { flex: none; width: 76px; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+.gm-mini .ic { width: 64px; height: 64px; border-radius: 18px; background: var(--stage); display: grid; place-items: center; font-size: 32px; }
+.gm-mini .ic svg { width: 56px; height: 56px; overflow: visible; }
+.gm-mini i.em, .gm-card i.em, .gm-hero i.em, .gm-duo i.em { font-style: normal; }
+.gm-mini > span:last-child { font-size: 11px; font-weight: 700; line-height: 1.2; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gm-mini.in { animation: gmPop .5s cubic-bezier(.2,1.4,.4,1); }
+.gm-msg { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translateX(-50%); margin: 0; background: var(--badge); color: var(--on-badge); font-weight: 900; font-size: 14.5px; padding: 10px 18px; border-radius: 22px; box-shadow: var(--shadow); pointer-events: none; z-index: 65; white-space: nowrap; opacity: 0; }
+.gm-msg:empty { display: none; }
+.gm-msg.show { animation: gmFade 1.6s forwards; }
+.gm-slide { animation: gmSlide .35s cubic-bezier(.2,.8,.2,1); }
+.gm-load { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 60px 16px; text-align: center; }
+.gm-load .cup { font-size: 64px; animation: gmWob 1s ease-in-out infinite; }
+.gm-load b { font-family: var(--display); font-size: 26px; font-weight: 600; }
+.gm-hero { position: relative; background: var(--surface); border: 2px solid var(--gold); border-radius: 26px; box-shadow: var(--shadow); padding: 18px 16px 16px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; overflow: hidden; }
+.gm-hero .k { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-ink); font-weight: 900; }
+.gm-hero .ic { width: 150px; height: 150px; display: grid; place-items: center; font-size: 92px; margin: 4px 0; }
+.gm-hero .ic svg { width: 150px; height: 150px; overflow: visible; }
+.gm-hero h3 { font-family: var(--display); font-weight: 600; font-size: clamp(32px, 9vw, 42px); line-height: 1.02; margin: 0; text-wrap: balance; }
+.gm-hero p { margin: 4px 0 0; color: var(--muted); max-width: 40ch; font-size: 15px; }
+.gm-hero .pr { font-weight: 900; font-size: 18px; color: var(--gold-ink); }
+.gm-hero .btn { margin-top: 12px; width: 100%; }
+.gm-pct { display: inline-flex; align-items: center; gap: 6px; background: var(--badge); color: var(--on-badge); border-radius: 999px; padding: 4px 12px; font-weight: 900; font-size: 13px; }
+.gm-prof { text-align: center; }
+.gm-prof small { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--soft); font-weight: 900; }
+.gm-prof h2 { font-family: var(--display); font-weight: 600; font-size: clamp(28px, 8vw, 36px); line-height: 1.05; margin: 2px 0 4px; text-wrap: balance; }
+.gm-prof p { margin: 0; color: var(--muted); font-size: 15px; }
+.gm-ans { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+.gm-ans span { background: var(--surface-2); border-radius: 999px; padding: 4px 10px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.gm-duo { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.gm-duo .row2 { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+.gm-duo .side { text-decoration: none; color: inherit; }
+.gm-duo .side .ic { width: 84px; height: 84px; display: grid; place-items: center; font-size: 54px; }
+.gm-duo .side .ic svg { width: 84px; height: 84px; overflow: visible; }
+.gm-duo .plus { font-family: var(--display); font-size: 30px; color: var(--gold-ink); }
+.gm-duo .tot { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 10px; font-size: 15px; color: var(--muted); }
+.gm-duo .tot b { color: var(--fg); font-size: 18px; }
+.gm-duo .save { color: var(--ok); font-weight: 900; }
+.gm-sec { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; }
+.gm-sec h3 { font-family: var(--display); font-weight: 600; font-size: 24px; margin: 0; white-space: nowrap; }
+.gm-sec .rule { flex: 1; height: 1px; background: var(--gold-2); opacity: .45; align-self: center; }
+.gm-sec .count { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-ink); font-weight: 900; white-space: nowrap; }
+.gm-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.gm-card { height: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; text-decoration: none; color: inherit; position: relative; }
+.gm-card:active { transform: scale(.97); }
+.gm-card .ic { background: var(--stage); border-radius: 15px; height: 96px; display: grid; place-items: center; font-size: 52px; margin-bottom: 6px; }
+.gm-card .ic svg { width: 84px; height: 84px; overflow: visible; }
+.gm-card .nm { font-family: var(--display); font-weight: 600; font-size: 19px; line-height: 1.1; text-wrap: balance; }
+.gm-card .tg { font-size: 12px; color: var(--soft); line-height: 1.3; }
+.gm-card .ft { margin-top: auto; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.gm-card .pr { font-weight: 900; color: var(--gold-ink); font-size: 15px; white-space: nowrap; }
+.gm-card .mt { font-size: 11px; font-weight: 900; color: var(--muted); }
+.gm-card .meter { height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
+.gm-card .meter i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
+.gm-card .bd { position: absolute; top: 14px; left: 16px; font-size: 10px; font-weight: 900; background: var(--badge); color: var(--on-badge); border-radius: 999px; padding: 2px 8px; max-width: calc(100% - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gm a.btn { text-decoration: none; }
+.gm-note { font-size: 13px; color: var(--soft); text-align: center; margin: 0; }
+.gm-end { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.gm-end .btn { width: 100%; }
+.gm-more { width: 100%; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; }
+.confetti i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: gmFall 2.4s cubic-bezier(.3,.6,.5,1) forwards; }
+@keyframes gmPop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes gmBump { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.35); } }
+@keyframes gmSlide { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes gmFade { 0% { opacity: 0; transform: translate(-50%, 8px); } 15%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
+@keyframes gmWob { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) translateY(-6px); } }
+@keyframes gmFall { to { transform: translate(var(--dx), 105vh) rotate(var(--r)); opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .gm-mini.in, .gm-slide, .gm-tray .num.bump, .gm-load .cup, .gm-bar i { animation: none; transition: none; } .confetti { display: none; } }
 </style>
 </head>
 <body>
@@ -692,7 +792,7 @@ a.wide-card { color: inherit; text-decoration: none; }
     <button class="circle" type="button" data-back aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <h2 id="eTitle">Ayúdeme a elegir</h2><span></span>
   </div></header>
-  <div class="gutter content"><p class="page-intro">Díganos qué se le antoja y le sugerimos tres bebidas.</p><div class="quiz" id="quiz"></div></div>
+  <div class="gutter content"><p class="page-intro">Responda y vea crecer su charola ✨</p><div id="quiz"></div></div>
 </section>
 
 <section class="screen" id="s-diferencias" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle">
@@ -1347,7 +1447,7 @@ a.wide-card { color: inherit; text-decoration: none; }
   /* ---------- Cliente: inicio ---------- */
   function renderHomeClient() {
     var vis = D.filter(visible);
-    var h = '<button class="hero-card" type="button" data-go="elegir"><div><h2>¿No sabe qué pedir?</h2><p>Responda 4 preguntas y le sugerimos su bebida.</p><span class="gpill">Ayúdeme a elegir <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div><span class="art">' + cupSVG(byId.capuchino, "x") + "</span></button>";
+    var h = '<button class="hero-card" type="button" data-go="elegir"><div><h2>¿No sabe qué pedir?</h2><p>Juegue y descubra su antojo ideal del menú de Aroma a Café.</p><span class="gpill">¡A jugar! <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div><span class="art">' + cupSVG(byId.capuchino, "x") + "</span></button>";
     h += '<div class="tiles">' +
       tile("bebidas", "Guía de bebidas", vis.length + " bebidas explicadas", '<span class="art">' + cupSVG(byId.latte, "x") + cupSVG(byId["americano-frio"], "big") + cupSVG(byId["latte-macchiato"], "x") + "</span>", 'data-tab="bebidas"') +
       tile("dif", "¿Cuál es la diferencia?", "Espresso o americano, latte o capuchino", '<span class="art">' + cupSVG(byId.espresso, "x") + '<span style="font-family:var(--display);font-style:italic;color:var(--gold-ink);align-self:center;font-size:18px">vs</span>' + cupSVG(byId.americano, "x") + "</span>", 'data-go="diferencias"') +
@@ -1388,34 +1488,315 @@ a.wide-card { color: inherit; text-decoration: none; }
       "</ul><small>Porcentajes aproximados por volumen de la bebida" + (k.ice ? ". " + esc(k.ice) : ", sin contar hielo.") + "</small></section>";
   }
 
-  /* ---------- Cliente: Ayúdeme a elegir ---------- */
-  var QA = { temp: "caliente", leche: "si", int: "medio", dulce: "igual" };
-  var QQ = [["temp", "¿Cómo la prefiere?", [["caliente", "Caliente"], ["fria", "Fría"], ["igual", "Me da igual"]]], ["leche", "¿Con leche?", [["si", "Con leche"], ["no", "Sin leche"], ["igual", "Me da igual"]]], ["int", "¿Qué tan intenso?", [["suave", "Suave"], ["medio", "Equilibrado"], ["intenso", "Intenso"]]], ["dulce", "¿Dulce?", [["si", "Dulce"], ["no", "Sin dulce"], ["igual", "Me da igual"]]]];
-  var POPULAR = ["latte", "capuchino", "americano", "frappe", "mocha", "latte-frio", "espresso", "cafe-de-olla", "espresso-tonico", "flat-white"];
-  function hasMilk(d) { return d.mix[1] > 0 || ["con-panna", "bombon", "affogato", "frappe"].indexOf(d.id) > -1; }
-  function isColdD(d) { return isColdCat(d) || d.id === "affogato"; }
-  function qscore(d) {
-    var k = K[d.id], s = 0;
-    if (!visible(d)) return -1;
-    if (QA.temp === "caliente" && isColdD(d)) return -1;
-    if (QA.temp === "fria" && !isColdD(d)) return -1;
-    if (QA.leche === "si" && !hasMilk(d)) return -1;
-    if (QA.leche === "no" && hasMilk(d)) return -1;
-    var want = QA.int === "suave" ? 2 : QA.int === "medio" ? 3 : 5;
-    s += 3 - Math.min(3, Math.abs(k.i - want));
-    if (QA.dulce === "si") s += k.s >= 4 ? 3 : k.s === 3 ? 1 : -1;
-    if (QA.dulce === "no") s += k.s <= 2 ? 2 : -2;
-    var p = POPULAR.indexOf(d.id); s += p > -1 ? (10 - p) * 0.05 : 0;
+  /* ---------- Cliente: Ayúdeme a elegir (juego con productos reales del menú) ----------
+     Los nombres y precios salen del menú en vivo (../index.html). Si no hay internet se usa la copia de abajo.
+     PERFIL describe cada producto para el cuestionario (ajústelo si cambia una receta):
+       k  tipo: b = bebida, c = comida      t  b: cal caliente · hielo fría con hielo · lic frappé/smoothie
+       i  café 0–5 (0 = sin café)           m  cremosidad 0–3        s  dulzor 0–5
+       f  sabores: clasico choco cara fruta trad matcha unico      c  comida: dulce · salado · ligero
+       sh se comparte bien                  e  ícono                 g  taza de la guía que se dibuja */
+  var MENU_SNAP = [{"id":"cafe-de-olla","cat":"calientes","name":"Café de Olla","tag":"Tradicional · Canela · Piloncillo","desc":"El clásico mexicano: café preparado con canela y piloncillo, dulce y reconfortante, como el de casa de la abuela.","price":15,"badge":{"type":"favorito","text":"🇲🇽 El clásico"}},{"id":"ponche-de-frutas","cat":"calientes","name":"Ponche de Frutas","tag":"Navideño · Frutas · Canela","desc":"El ponche de la temporada: frutas de estación cocidas con canela y piloncillo, calientito y aromático, como en las posadas.","price":15,"nocafe":true,"badge":{"type":"temporada","text":"🎄 Temporada navideña"}},{"id":"espresso","cat":"calientes","name":"Espresso","tag":"Intenso · Aromático","desc":"Doble extracción servida en su punto justo, con una capa de crema dorada encima. El primer trago se siente espeso, tostado, casi con textura — un golpe de sabor directo, sin diluir.","price":35,"decaf":true},{"id":"americano","cat":"calientes","name":"Americano","tag":"Suave · Clásico","desc":"Espresso estirado con agua caliente hasta encontrar su punto. Guarda el aroma tostado del espresso, pero se suaviza para tomarse con calma, taza tras taza.","price":40,"decaf":true},{"id":"latte","cat":"calientes","name":"Latte","tag":"Cremoso · Aterciopelado","desc":"Leche vaporizada hasta quedar sedosa, casi como terciopelo líquido, con un espresso que se asoma entre trago y trago. La opción ideal cuando quieres algo suave que dure toda la conversación.","price":60,"decaf":true},{"id":"latte-caramelo","cat":"calientes","name":"Latte Caramelo","tag":"Dulce · Caramelo · Cremoso","desc":"Leche vaporizada y espresso con un chorro de caramelo. Dulce, suave y con ese final acaramelado que lo hace perfecto para la tarde.","price":70,"decaf":true},{"id":"capuchino","cat":"calientes","name":"Capuchino","tag":"Espumoso · Equilibrado","desc":"Espuma densa que se sostiene en la superficie, leche vaporizada tibia y un espresso marcado por debajo — el clásico que sabe a mañana bien empezada.","price":65,"decaf":true,"feat":true,"badge":{"type":"favorito","text":"⭐ Favorito de la casa"}},{"id":"cafe-moka","cat":"calientes","name":"Café Moka","tag":"Chocolate de Oaxaca · Espresso · Cremoso","desc":"Chocolate de Oaxaca derretido con el espresso y la leche vaporizada, dejando un último trago espeso y dulce que se queda en el paladar. Para los días que piden un capricho.","price":65,"decaf":true},{"id":"chocolate","cat":"calientes","name":"Chocolate","tag":"Chocolate de Oaxaca · Artesanal","desc":"Chocolate de Oaxaca disuelto lentamente en leche vaporizada hasta quedar espeso. Sin una gota de café: solo chocolate caliente de verdad, con esa nata que se forma encima.","price":60,"nocafe":true},{"id":"taro-latte","cat":"calientes","name":"Taro Latte","tag":"Dulce · Único · Aterciopelado","desc":"Leche vaporizada teñida de un morado suave, con el sabor dulce y ligeramente terroso del taro. Algo distinto a lo que ya conoces, y que sorprende desde el primer trago.","price":70,"nocafe":true},{"id":"frappe-oreo","cat":"frappes","name":"Frappé Oreo","tag":"Dulce · Cremoso · Pequeño / Grande","desc":"Café licuado con leche y trozos de galleta Oreo triturada, coronado con más galleta encima. Dulce, crujiente y helado — el que más se repite en el mostrador.","price":65,"sizes":[{"price":65},{"price":75}],"decaf":true,"feat":true,"badge":{"type":"popular","text":"🔥 Más pedido"}},{"id":"frappe-moka","cat":"frappes","name":"Frappé Moka","tag":"Chocolate · Café · Frío · Pequeño / Grande","desc":"Café y chocolate licuados con hielo hasta quedar espesos y cremosos — un frappé intenso, con ese dulzor que se siente hasta el último sorbo.","price":65,"sizes":[{"price":65},{"price":75}],"decaf":true},{"id":"frappe-clasico","cat":"frappes","name":"Frappé Clásico","tag":"Puro · Refrescante · Pequeño / Grande","desc":"Café licuado con hielo hasta quedar espumoso y helado, sin azúcares ni sabores de más. Solo café frío, intenso y directo, para cuando el calor no da tregua.","price":65,"sizes":[{"price":65},{"price":75}],"decaf":true},{"id":"frappe-caramelo","cat":"frappes","name":"Frappé Caramelo","tag":"Dulce · Caramelo · Cremoso · Pequeño / Grande","desc":"Café y leche licuados con hielo y un chorro de caramelo. Dulce, cremoso y con ese final acaramelado que se queda en el paladar.","price":65,"sizes":[{"price":65},{"price":75}],"decaf":true},{"id":"frappe-cajeta","cat":"frappes","name":"Frappé Cajeta","tag":"Dulce · Cajeta · Tradicional · Pequeño / Grande","desc":"Café licuado con hielo y cajeta, ese dulce de leche de cabra tan nuestro. Cremoso, dulce y con un toque a caramelo quemado que no se olvida.","price":65,"sizes":[{"price":65},{"price":75}],"decaf":true},{"id":"combo-torta-americano","cat":"combos","name":"Combo Torta + Americano","tag":"Torta a elegir + Americano de especialidad","desc":"Su torta favorita, de Enchilada, Milanesa o Jamón, en telera, con un Americano de café de especialidad. La combinación que más nos piden.","price":70,"decaf":true,"regular":75,"feat":true,"badge":{"type":"nuevo","text":"🥪 Combo destacado"}},{"id":"desayuno-expres","cat":"combos","name":"Desayuno Exprés","tag":"Americano + Cuernito Sencillo","desc":"Para empezar el día rápido y bien: un Americano recién hecho y un cuernito sencillo.","price":75,"decaf":true,"regular":85,"badge":{"type":"favorito","text":"☀️ Por la mañana"}},{"id":"desayuno-completo","cat":"combos","name":"Desayuno Completo","tag":"Latte + Cuernito de Jamón y Queso","desc":"Latte cremoso y cuernito de jamón y queso: el desayuno que le aguanta toda la mañana.","price":105,"decaf":true,"regular":125},{"id":"tarde-de-antojo","cat":"combos","name":"Tarde de Antojo","tag":"Frappé Grande + Brownie","desc":"Un frappé Grande del sabor que quiera y un brownie: el antojo perfecto para la tarde.","price":99,"decaf":true,"regular":110},{"id":"cafe-y-pastel","cat":"combos","name":"Café y Pastel","tag":"Capuchino + rebanada a elegir","desc":"Capuchino y una rebanada de pastel para platicar sin prisa.","price":95,"decaf":true,"regular":105},{"id":"combo-estudiante","cat":"combos","name":"Combo Estudiante","tag":"Iced Americano + Galleta","desc":"Para el descanso entre clases: Iced Americano bien frío y una galleta.","price":65,"decaf":true,"regular":75,"badge":{"type":"mes","text":"🎓 Estudiantes"}},{"id":"clasico-mexicano","cat":"combos","name":"Clásico Mexicano","tag":"Café de Olla + Galleta","desc":"Café de olla calientito y una galleta: sencillo, rico y a buen precio.","price":30,"regular":35},{"id":"combo-navideno","cat":"combos","name":"Combo Navideño","tag":"2 Ponches + 2 Galletas","desc":"Para compartir en estas fechas: dos ponches de frutas y dos galletas.","price":60,"regular":70,"badge":{"type":"temporada","text":"🎄 Temporada navideña"}},{"id":"combo-frappe","cat":"combos","name":"Combo Frappé","tag":"1 Pequeño + 1 Grande · mismo sabor · no aplica en especiales","desc":"Un frappé Pequeño y uno Grande del mismo sabor, para compartir (o para ti, sin juzgar). No aplica en frappés de especialidad.","price":130,"decaf":true,"regular":140,"feat":true,"badge":{"type":"popular","text":"🎉 Combo"}},{"id":"frappe-taro","cat":"frappes","name":"Frappé Taro","tag":"Dulce · Único · Cremoso","desc":"Taro licuado con leche y hielo hasta quedar espeso y morado. Dulce, cremoso y distinto a cualquier frappé de café — ideal si buscas algo fuera de lo común.","price":65,"nocafe":true},{"id":"espresso-tonico","cat":"frias","name":"Espresso Tónico","tag":"Cítrico · Burbujeante · Único · Grande","desc":"Agua tónica bien fría sobre hielo, coronada con un espresso doble recién extraído que cae en capas. El toque cítrico y burbujeante de la tónica contrasta con la intensidad del café — fresca, sofisticada y distinta a cualquier otra bebida del menú.","price":80,"decaf":true,"feat":true,"badge":{"type":"mes","text":"🌟 Bebida del mes"}},{"id":"iced-latte","cat":"frias","name":"Iced Latte","tag":"Cremoso · Refrescante · Grande","desc":"Espresso servido sobre leche bien fría y hielo, dejando capas que se mezclan poco a poco con cada trago. El latte de siempre, pero fresco y perfecto para el calor.","price":70,"decaf":true},{"id":"iced-americano","cat":"frias","name":"Iced Americano","tag":"Suave · Refrescante · Grande","desc":"Espresso sobre agua fría y hielo. Todo el aroma tostado del americano, ligero y bien helado.","price":55,"decaf":true},{"id":"iced-moka","cat":"frias","name":"Iced Moka","tag":"Chocolate · Espresso · Grande","desc":"Chocolate y espresso con leche fría sobre hielo. Intenso, dulce y bien helado.","price":75,"decaf":true},{"id":"affogato","cat":"frias","name":"Affogato","tag":"Espresso · Helado · Clásico italiano","desc":"Una bola de helado de vainilla que se derrite lentamente bajo un shot de espresso caliente recién extraído. El contraste entre el frío cremoso y el calor intenso se siente en cada cucharada — mitad postre, mitad café.","price":60,"decaf":true},{"id":"smoothie-de-mango","cat":"frias","name":"Smoothie de Mango","tag":"Tropical · Natural · Fresco","desc":"Mango maduro licuado hasta quedar espeso y frío, con ese color amarillo intenso que ya antoja con solo verlo. Sin café, dulce de forma natural.","price":60,"nocafe":true,"feat":true,"badge":{"type":"favorito","text":"⭐ Favorito de la casa"}},{"id":"smoothie-de-frutos-rojos","cat":"frias","name":"Smoothie de Frutos Rojos","tag":"Berries · Natural · Antioxidante","desc":"Frutos rojos licuados hasta lograr un tono intenso y un sabor que equilibra dulce y ácido en cada trago. Sin café, fresco y con ese toque natural que se siente en cada sorbo.","price":60,"nocafe":true,"feat":true,"badge":{"type":"popular","text":"🔥 Más pedido"}},{"id":"cold-brew","cat":"coldbrew","name":"Cold Brew","tag":"Suave · Baja acidez · Grande","desc":"Nuestro café de especialidad reposado en agua fría de 12 a 18 horas. Queda suave, naturalmente dulce y con muy poca acidez. Servido sobre hielo, sin azúcar ni leche.","price":55},{"id":"cold-brew-con-leche","cat":"coldbrew","name":"Cold Brew con Leche","tag":"Cremoso · Suave · Grande","desc":"Concentrado de cold brew con leche bien fría sobre hielo. Más suave y redondo que un iced latte, con el dulzor natural del café preparado en frío.","price":65},{"id":"cold-brew-tonico","cat":"coldbrew","name":"Cold Brew Tónico","tag":"Cítrico · Burbujeante · Grande","desc":"Agua tónica con hielo y cold brew servido encima en capas. Burbujeante, ligero y menos amargo que el espresso tónico. Ideal para el calor.","price":75},{"id":"frappe-de-rompope-coronado","cat":"especialidad","name":"Frappé de Rompope Coronado","tag":"Dulce · Canela · Cremoso · Grande","desc":"Rompope licuado con hielo hasta quedar espeso y cremoso, coronado con crema batida y un toque de canela espolvoreada. Ese sabor a vainilla y nuez moscada que solo el rompope tiene, ahora bien frío.","price":90,"nocafe":true},{"id":"frappe-pina-colada","cat":"especialidad","name":"Frappé Piña Colada","tag":"Tropical · Coco · Piña · Solo Grande","desc":"Piña y crema de coco licuadas con hielo hasta quedar espesas y tropicales — un clásico de playa en frappé, refrescante y sin alcohol.","price":80,"nocafe":true},{"id":"frappe-mazapan","cat":"especialidad","name":"Frappé Mazapán","tag":"Dulce · Cacahuate · Único · Pequeño / Grande","desc":"El clásico dulce mexicano hecho frappé: mazapán licuado con leche y hielo, con ese sabor a cacahuate que a todos nos recuerda la infancia.","price":70,"sizes":[{"price":70},{"price":80}],"nocafe":true},{"id":"frappe-de-pitahaya","cat":"especialidad","name":"Frappé de Pitahaya","tag":"Tropical · Natural · Vibrante","desc":"Pitahaya licuada con hielo hasta lograr un color rosa intenso que ya antoja con solo verlo. Ligera, natural y con ese dulzor sutil tan particular de la fruta del dragón.","price":65,"nocafe":true,"note":"Bebida de temporada: no siempre está disponible. Si tiene duda, pregúntenos por WhatsApp.","badge":{"type":"temporada","text":"🍉 De temporada"}},{"id":"matcha-latte","cat":"matcha","name":"Matcha Latte","tag":"Suave · Cremoso · Té verde","desc":"Matcha batido con leche vaporizada hasta quedar suave, cremoso y de color verde jade. Un sabor herbal y ligeramente dulce, para una pausa tranquila.","price":75,"nocafe":true,"note":"El matcha es té verde: no lleva café, pero sí tiene cafeína natural del té.","badge":{"type":"nuevo","text":"✨ Nuevo"}},{"id":"iced-matcha-latte","cat":"matcha","name":"Iced Matcha Latte","tag":"Fresco · Cremoso · Té verde","desc":"Matcha sobre leche fría y hielo, en capas verdes que se mezclan con cada trago. Refrescante y ligero.","price":80,"nocafe":true,"note":"El matcha es té verde: no lleva café, pero sí tiene cafeína natural del té."},{"id":"frappe-matcha","cat":"matcha","name":"Frappé Matcha","tag":"Helado · Cremoso · Té verde","desc":"Matcha licuado con leche y hielo hasta quedar espeso, cremoso y bien frío. El frappé para quien no toma café.","price":75,"sizes":[{"price":75},{"price":85}],"nocafe":true,"note":"El matcha es té verde: no lleva café, pero sí tiene cafeína natural del té."},{"id":"matcha-fresa","cat":"matcha","name":"Matcha Fresa","tag":"Frutal · Fresco · Té verde","desc":"Puré de fresa, leche fría y matcha en tres capas rosa, blanca y verde. Dulce, frutal y muy fotogénico.","price":85,"nocafe":true,"note":"El matcha es té verde: no lleva café, pero sí tiene cafeína natural del té."},{"id":"torta-de-enchilada","cat":"tortas","name":"Torta de Enchilada","tag":"Salada · Picosita · Telera","desc":"Telera con carne enchilada con quesillo, jitomate, lechuga, mayonesa y picante. Sabrosa y picosita, de las que más se piden.","price":35},{"id":"torta-de-milanesa","cat":"tortas","name":"Torta de Milanesa","tag":"Salada · Empanizada · Telera","desc":"Telera con milanesa empanizada con quesillo, jitomate, lechuga, mayonesa y picante. Crujiente y bien servida.","price":35},{"id":"torta-de-jamon","cat":"tortas","name":"Torta de Jamón","tag":"Salada · Clásica · Telera","desc":"Telera con jamón con quesillo, jitomate, lechuga, mayonesa y picante. La clásica de siempre.","price":35},{"id":"croissant-sencillo","cat":"croissants","name":"Cuernito Sencillo","tag":"Recién horneado · Dorado y suave","desc":"Recién horneado, dorado por fuera y suave por dentro. El acompañante ideal para cualquier café. Según el día puede ser cuernito o croissant.","price":45},{"id":"croissant-de-jamon-y-queso","cat":"croissants","name":"Cuernito de Jamón y Queso","tag":"Salado · Relleno","desc":"Relleno de jamón y queso, calientito. Salado y suficiente para un buen desayuno. Según el día puede ser cuernito o croissant.","price":65},{"id":"croissant-de-nutella","cat":"croissants","name":"Cuernito de Nutella","tag":"Dulce · Relleno","desc":"Relleno de Nutella tibia, dulce y cremoso. Un antojo que no se resiste. Según el día puede ser cuernito o croissant.","price":65},{"id":"cheesecake","cat":"postres","name":"Cheesecake","tag":"Frío · Zarzamora · Rebanada","desc":"Cheesecake frío, cremoso y suave, con cubierta de zarzamora sobre una base crujiente de galleta.","price":40},{"id":"pastel-de-zanahoria","cat":"postres","name":"Pastel de Zanahoria","tag":"Especiado · Húmedo · Rebanada","desc":"Pan húmedo de zanahoria con canela y betún de queso crema. Un clásico que va perfecto con café.","price":55},{"id":"tarta-de-manzana","cat":"postres","name":"Tarta de Manzana","tag":"Horneada · Canela · Rebanada","desc":"Manzana horneada con canela sobre masa dorada y crujiente. Aroma a hogar.","price":45},{"id":"carlota-de-limon","cat":"postres","name":"Carlota de Limón","tag":"Fresca · Cítrica · Porción","desc":"Capas de galleta con crema de limón, fresca, ligera y bien fría. Un postre mexicano de siempre.","price":45},{"id":"brownie","cat":"postres","name":"Brownie","tag":"Chocolate · Húmedo · Pieza","desc":"Brownie de chocolate húmedo y denso, con ese centro suave que se derrite.","price":35},{"id":"galletas","cat":"postres","name":"Galletas","tag":"Horneadas · Crujientes · Pieza","desc":"Galleta horneada, crujiente por fuera y suave por dentro. Precio por pieza.","price":20},{"id":"brownie-con-helado-de-vainilla","cat":"postres","name":"Brownie con Helado de Vainilla","tag":"Chocolate · Tibio · Cremoso","desc":"Brownie de chocolate húmedo y denso, servido tibio con una bola de helado de vainilla que empieza a derretirse encima al primer contacto. El contraste perfecto entre lo caliente y lo frío, lo intenso y lo suave.","price":50},{"id":"rol-de-canela","cat":"postres","name":"Rol de Canela","tag":"Artesanal · Canela · Pieza","desc":"Masa suave y esponjosa enrollada con mantequilla, azúcar mascabado y canela, horneada hasta quedar doradita y cubierta con betún de queso crema. Perfecto con un café.","price":35,"badge":{"type":"nuevo","text":"✨ Nuevo"}},{"id":"mini-hot-cakes","cat":"postres","name":"Mini Hot Cakes","tag":"Orden de 12 piezas · Fruta · Topping","desc":"Orden de 12 mini hot cakes recién hechos, esponjosos y calientitos, con fresa, plátano, durazno o combinada (fresa, plátano y durazno) y bañados en lechera o chocolate.","price":60,"badge":{"type":"nuevo","text":"✨ Nuevo"}}];
+  var PERFIL = {
+    "cafe-de-olla": { k: "b", t: "cal", i: 3, m: 0, s: 4, f: ["trad"], e: "🫖", g: "cafe-de-olla" },
+    "ponche-de-frutas": { k: "b", t: "cal", i: 0, m: 0, s: 4, f: ["fruta", "trad"], e: "🍎" },
+    "espresso": { k: "b", t: "cal", i: 5, m: 0, s: 1, f: ["clasico"], e: "☕", g: "espresso" },
+    "americano": { k: "b", t: "cal", i: 4, m: 0, s: 1, f: ["clasico"], e: "☕", g: "americano" },
+    "latte": { k: "b", t: "cal", i: 2, m: 3, s: 2, f: ["clasico"], e: "☕", g: "latte" },
+    "latte-caramelo": { k: "b", t: "cal", i: 2, m: 3, s: 4, f: ["cara"], e: "☕", g: "latte" },
+    "capuchino": { k: "b", t: "cal", i: 3, m: 3, s: 2, f: ["clasico"], e: "☕", g: "capuchino" },
+    "cafe-moka": { k: "b", t: "cal", i: 3, m: 3, s: 3, f: ["choco"], e: "☕", g: "mocha" },
+    "chocolate": { k: "b", t: "cal", i: 0, m: 3, s: 3, f: ["choco", "trad"], e: "🍫" },
+    "taro-latte": { k: "b", t: "cal", i: 0, m: 3, s: 4, f: ["unico"], e: "💜" },
+    "frappe-oreo": { k: "b", t: "lic", i: 2, m: 3, s: 5, f: ["choco"], e: "🥤", g: "frappe-galleta" },
+    "frappe-moka": { k: "b", t: "lic", i: 3, m: 3, s: 4, f: ["choco"], e: "🥤", g: "frappe-moka" },
+    "frappe-clasico": { k: "b", t: "lic", i: 3, m: 3, s: 3, f: ["clasico"], e: "🥤", g: "frappe" },
+    "frappe-caramelo": { k: "b", t: "lic", i: 2, m: 3, s: 5, f: ["cara"], e: "🥤", g: "frappe-caramelo" },
+    "frappe-cajeta": { k: "b", t: "lic", i: 2, m: 3, s: 5, f: ["cara", "trad"], e: "🥤", g: "frappe-cajeta" },
+    "frappe-taro": { k: "b", t: "lic", i: 0, m: 3, s: 4, f: ["unico"], e: "💜" },
+    "espresso-tonico": { k: "b", t: "hielo", i: 4, m: 0, s: 2, f: ["unico"], e: "🫧", g: "espresso-tonico" },
+    "iced-latte": { k: "b", t: "hielo", i: 2, m: 2, s: 2, f: ["clasico"], e: "🧊", g: "latte-frio" },
+    "iced-americano": { k: "b", t: "hielo", i: 4, m: 0, s: 1, f: ["clasico"], e: "🧊", g: "americano-frio" },
+    "iced-moka": { k: "b", t: "hielo", i: 3, m: 2, s: 3, f: ["choco"], e: "🧊", g: "latte-frio" },
+    "affogato": { k: "b", t: "hielo", i: 4, m: 2, s: 3, f: ["clasico", "unico"], e: "🍨", g: "affogato" },
+    "smoothie-de-mango": { k: "b", t: "lic", i: 0, m: 1, s: 3, f: ["fruta"], e: "🥭" },
+    "smoothie-de-frutos-rojos": { k: "b", t: "lic", i: 0, m: 1, s: 3, f: ["fruta"], e: "🍓" },
+    "cold-brew": { k: "b", t: "hielo", i: 4, m: 0, s: 1, f: ["clasico"], e: "❄️", g: "cold-brew" },
+    "cold-brew-con-leche": { k: "b", t: "hielo", i: 3, m: 2, s: 2, f: ["clasico"], e: "❄️", g: "cb-leche" },
+    "cold-brew-tonico": { k: "b", t: "hielo", i: 4, m: 0, s: 2, f: ["unico"], e: "🫧", g: "cb-tonico" },
+    "frappe-de-rompope-coronado": { k: "b", t: "lic", i: 0, m: 3, s: 5, f: ["trad", "unico"], e: "🍹" },
+    "frappe-pina-colada": { k: "b", t: "lic", i: 0, m: 2, s: 4, f: ["fruta"], e: "🍍" },
+    "frappe-mazapan": { k: "b", t: "lic", i: 0, m: 3, s: 5, f: ["trad", "unico"], e: "🥜" },
+    "frappe-de-pitahaya": { k: "b", t: "lic", i: 0, m: 1, s: 3, f: ["fruta", "unico"], e: "🐉" },
+    "matcha-latte": { k: "b", t: "cal", i: 0, m: 3, s: 2, f: ["matcha"], e: "🍵" },
+    "iced-matcha-latte": { k: "b", t: "hielo", i: 0, m: 2, s: 2, f: ["matcha"], e: "🍵" },
+    "frappe-matcha": { k: "b", t: "lic", i: 0, m: 3, s: 3, f: ["matcha"], e: "🍵" },
+    "matcha-fresa": { k: "b", t: "hielo", i: 0, m: 2, s: 3, f: ["matcha", "fruta"], e: "🍓" },
+    "torta-de-enchilada": { k: "c", c: "salado", s: 0, f: ["trad"], e: "🥪" },
+    "torta-de-milanesa": { k: "c", c: "salado", s: 0, f: [], e: "🥪" },
+    "torta-de-jamon": { k: "c", c: "salado", s: 0, f: ["clasico"], e: "🥪" },
+    "croissant-sencillo": { k: "c", c: "ligero", s: 1, f: ["clasico"], e: "🥐" },
+    "croissant-de-jamon-y-queso": { k: "c", c: "salado", s: 0, f: ["clasico"], e: "🥐" },
+    "croissant-de-nutella": { k: "c", c: "dulce", s: 4, f: ["choco"], e: "🥐" },
+    "cheesecake": { k: "c", c: "dulce", s: 3, f: ["fruta"], e: "🍰" },
+    "pastel-de-zanahoria": { k: "c", c: "dulce", s: 3, f: ["trad"], e: "🥕" },
+    "tarta-de-manzana": { k: "c", c: "dulce", s: 3, f: ["fruta", "trad"], e: "🥧" },
+    "carlota-de-limon": { k: "c", c: "dulce", s: 3, f: ["fruta"], e: "🍋" },
+    "brownie": { k: "c", c: "dulce", s: 4, f: ["choco"], e: "🍫" },
+    "galletas": { k: "c", c: "ligero", s: 3, f: ["clasico"], e: "🍪" },
+    "brownie-con-helado-de-vainilla": { k: "c", c: "dulce", s: 5, f: ["choco"], sh: 1, e: "🍨" },
+    "rol-de-canela": { k: "c", c: "dulce", s: 4, f: ["trad"], e: "🌀" },
+    "mini-hot-cakes": { k: "c", c: "dulce", s: 4, f: ["fruta", "choco"], sh: 1, e: "🥞" }
+  };
+  /* Combos: qué bebidas y qué comida incluyen (para sugerirlos cuando coinciden con las respuestas) */
+  var COMBOS = {
+    "combo-torta-americano": { b: ["americano"], c: ["torta-de-enchilada", "torta-de-milanesa", "torta-de-jamon"], mo: "man" },
+    "desayuno-expres": { b: ["americano"], c: ["croissant-sencillo"], mo: "man" },
+    "desayuno-completo": { b: ["latte"], c: ["croissant-de-jamon-y-queso"], mo: "man" },
+    "tarde-de-antojo": { b: ["frappe-oreo", "frappe-moka", "frappe-clasico", "frappe-caramelo", "frappe-cajeta"], c: ["brownie"], mo: "tar" },
+    "cafe-y-pastel": { b: ["capuchino"], c: ["cheesecake", "pastel-de-zanahoria", "tarta-de-manzana"], mo: "tar" },
+    "combo-estudiante": { b: ["iced-americano"], c: ["galletas"] },
+    "clasico-mexicano": { b: ["cafe-de-olla"], c: ["galletas"], mo: "noc" },
+    "combo-navideno": { b: ["ponche-de-frutas"], c: ["galletas"], sh: 1 },
+    "combo-frappe": { b: ["frappe-oreo", "frappe-moka", "frappe-clasico", "frappe-caramelo", "frappe-cajeta"], c: [], sh: 1 }
+  };
+  /* Producto nuevo en el menú sin perfil: se le da uno básico según su categoría */
+  var PERFIL_CAT = {
+    calientes: { k: "b", t: "cal", i: 3, m: 2, s: 3, f: [], e: "☕" }, frappes: { k: "b", t: "lic", i: 2, m: 3, s: 4, f: [], e: "🥤" },
+    frias: { k: "b", t: "hielo", i: 3, m: 1, s: 2, f: [], e: "🧊" }, coldbrew: { k: "b", t: "hielo", i: 4, m: 1, s: 1, f: ["clasico"], e: "❄️" },
+    especialidad: { k: "b", t: "lic", i: 0, m: 3, s: 4, f: ["unico"], e: "🍹" }, matcha: { k: "b", t: "cal", i: 0, m: 3, s: 2, f: ["matcha"], e: "🍵" },
+    tortas: { k: "c", c: "salado", s: 0, f: [], e: "🥪" }, croissants: { k: "c", c: "ligero", s: 1, f: [], e: "🥐" }, postres: { k: "c", c: "dulce", s: 4, f: [], e: "🍰" }
+  };
+  var MENU_URL = "../", GM_ITEMS = [], GM_COMBOS = [], GM_SRC = "";
+  function gmBuild(list, src) {
+    var items = [], combos = [];
+    list.forEach(function (p) {
+      if (!p || !p.id || !p.name) return;
+      var price = p.sizes && p.sizes.length ? Math.min.apply(null, p.sizes.map(function (s) { return s.price; })) : p.price;
+      var base = { id: p.id, name: p.name, tag: (p.tag || "").replace(/ · (Pequeño \/ Grande|Grande|Solo Grande)$/, ""), desc: String(p.desc || "").replace(/<[^>]+>/g, ""), price: price, from: !!(p.sizes && p.sizes.length > 1), decaf: !!p.decaf, nocafe: !!p.nocafe, note: p.note || "", badge: p.badge ? p.badge.text : "", bt: p.badge ? p.badge.type : "", feat: !!p.feat, regular: p.regular || 0 };
+      if (p.cat === "combos") { var cb = COMBOS[p.id]; if (cb && price > 0) combos.push(Object.assign(base, { k: "combo", e: "🎁", cb: cb })); return; }
+      var pf = PERFIL[p.id] || PERFIL_CAT[p.cat];
+      if (!pf || !(price > 0)) return;
+      var it = Object.assign(base, pf);
+      if (it.k === "b" && p.nocafe) it.i = 0;
+      items.push(it);
+    });
+    if (items.length < 8) return false;
+    GM_ITEMS = items; GM_COMBOS = combos; GM_SRC = src;
+    return true;
+  }
+  gmBuild(MENU_SNAP, "copia");
+  (function syncMenu() {
+    if (!window.fetch || location.protocol === "file:") return;
+    fetch(MENU_URL, { cache: "no-cache" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (txt) {
+      var a = txt.indexOf("const PRODUCTS="); if (a < 0) return;
+      var b = txt.indexOf("\n", a), line = txt.slice(a + 15, b).trim().replace(/;$/, "");
+      if (gmBuild(JSON.parse(line), "vivo") && current() === "elegir" && G.done) gmRender();
+    }).catch(function () {});
+  })();
+
+  var GQ = [
+    { id: "tipo", q: "¿Qué se le antoja hoy?", hint: "Empecemos por lo básico.", o: [["b", "☕", "Algo de tomar"], ["bc", "☕🍰", "De tomar y de comer"], ["c", "🥐", "Solo algo de comer", "", 1]] },
+    { id: "mom", q: "¿Para qué momento es?", hint: "Así afinamos la sugerencia.", soft: 1, o: [["man", "☀️", "Desayuno", "Para empezar el día"], ["tar", "🌤️", "Tarde de antojo", "Una pausa rica"], ["noc", "🌙", "Noche", "Sin quitarle el sueño"], ["ya", "⚡", "Ahora mismo", "Sin plan, solo antojo"]] },
+    { id: "temp", q: "¿Cómo quiere su bebida?", when: drinks, o: [["cal", "♨️", "Calientita", "Para disfrutar despacio"], ["hielo", "🧊", "Fría con hielo", "Refrescante"], ["lic", "🥤", "Frappé o smoothie", "Licuada, tipo granizado"], ["any", "🎲", "Me da igual"]] },
+    { id: "cafe", q: "¿Con café o sin café?", when: drinks, o: [["si", "☕", "Con café", "Nuestro café de especialidad"], ["decaf", "🌙", "Descafeinado", "Mismo sabor, sin desvelo"], ["no", "🌿", "Sin café", "Matcha, chocolate, smoothies…"], ["any", "🎲", "Me da igual"]] },
+    { id: "int", q: "¿Qué tan cargado lo quiere?", hint: "Hablamos del sabor a café.", soft: 1, when: function (a) { return drinks(a) && a.cafe !== "no"; }, o: [["suave", "🌱", "Suave", "Apenas se siente"], ["medio", "⚖️", "Equilibrado", "Café y sabor por igual"], ["fuerte", "💪", "Bien cargado", "Que se sienta el café"], ["any", "🎲", "Me da igual"]] },
+    { id: "crema", q: "¿Cremoso o ligero?", when: drinks, o: [["crema", "🥛", "Cremoso", "Con leche o helado"], ["ligero", "💧", "Ligero", "Sin leche"], ["any", "🎲", "Me da igual", "", 1]] },
+    { id: "fl", q: "¿Qué sabores le llaman?", hint: "Elija todos los que quiera.", multi: 1, soft: 1, o: [["clasico", "☕", "Café clásico"], ["choco", "🍫", "Chocolate"], ["cara", "🍮", "Caramelo y cajeta"], ["fruta", "🍓", "Frutal y tropical"], ["trad", "🇲🇽", "Canela y tradición"], ["matcha", "🍵", "Matcha"], ["unico", "✨", "Algo diferente", "Taro, tónica, mazapán…"]] },
+    { id: "dulce", q: "¿Qué tan dulce?", soft: 1, o: [["poco", "🙂", "Poco dulce"], ["medio", "😊", "Dulce normal"], ["muy", "🍯", "¡Muy dulce!"], ["any", "🎲", "Me da igual"]] },
+    { id: "com", q: "¿Qué le gustaría comer?", when: function (a) { return a.tipo !== "b"; }, o: [["dulce", "🍰", "Algo dulce", "Postres y pan dulce"], ["salado", "🥪", "Algo salado", "Tortas y cuernitos"], ["ligero", "🥐", "Algo ligerito", "Para acompañar"], ["any", "🎲", "Me da igual"]] },
+    { id: "pres", q: "¿Cuánto quiere gastar por producto?", o: [["50", "🪙", "Hasta $50"], ["80", "💵", "Hasta $80"], ["any", "✨", "Lo que se me antoje", "", 1]] },
+    { id: "con", q: "¿Con quién lo va a disfrutar?", soft: 1, o: [["solo", "🙋", "Solo para mí"], ["pareja", "💛", "En pareja"], ["grupo", "👨‍👩‍👧", "En familia o con amigos", "", 1]] }
+  ];
+  var CHEERS = ["¡Buena elección! ✨", "¡Mmm, qué rico! 🤎", "¡Vamos muy bien! ☕", "¡Ya huele a café! ☕", "¡Excelente gusto! ✨", "¡Casi lo tenemos! 🍰"];
+  var G = { step: 0, a: {}, done: false, shown: {}, all: false };
+  function drinks(a) { return a.tipo !== "c"; }
+  function gmQs() { return GQ.filter(function (q) { return !q.when || q.when(G.a); }); }
+
+  function passB(it, a) {
+    if (a.tipo === "c") return false;
+    if (a.temp && a.temp !== "any" && it.t !== a.temp) return false;
+    if (a.cafe === "si" && !(it.i > 0)) return false;
+    if (a.cafe === "decaf" && !it.decaf) return false;
+    if (a.cafe === "no" && it.i > 0) return false;
+    if (a.crema === "crema" && it.m < 2) return false;
+    if (a.crema === "ligero" && it.m > 1) return false;
+    if (a.pres && a.pres !== "any" && it.price > +a.pres) return false;
+    return true;
+  }
+  function passC(it, a) {
+    if (a.tipo === "b") return false;
+    if (a.com && a.com !== "any" && it.c !== a.com) return false;
+    if (a.pres && a.pres !== "any" && it.price > +a.pres) return false;
+    return true;
+  }
+  function pass(it, a) { return it.k === "b" ? passB(it, a) : passC(it, a); }
+  function score(it, a) {
+    var s = 0;
+    if (it.k === "b" && a.int && a.int !== "any" && it.i > 0) {
+      var want = a.int === "suave" ? 1.5 : a.int === "medio" ? 3 : 4.6;
+      s += 3 - Math.min(4, Math.abs(it.i - want)) * 1.3;
+    }
+    if (a.fl && a.fl.length) s += it.f.some(function (f) { return a.fl.indexOf(f) > -1; }) ? 4 : -1.5;
+    if (a.dulce && a.dulce !== "any" && (it.k === "b" || it.c === "dulce")) {
+      var w = a.dulce === "poco" ? 1.5 : a.dulce === "medio" ? 3 : 4.8;
+      s += 3 - Math.abs(it.s - w) * 1.2;
+    }
+    if (a.mom === "man") { if (it.k === "c" && it.c !== "dulce") s += 2; if (it.k === "b" && it.t === "cal" && it.i > 0) s += 1.5; if (it.id === "croissant-sencillo" || it.id === "rol-de-canela") s += 1; }
+    if (a.mom === "tar") { if (it.t === "lic" || it.t === "hielo" || it.c === "dulce") s += 1.5; }
+    if (a.mom === "noc") { if (it.k === "b") s += it.i === 0 || a.cafe === "decaf" ? 1.5 : it.i >= 4 ? -1.5 : 0; if (it.c === "dulce") s += 0.8; }
+    if ((a.con === "pareja" || a.con === "grupo") && it.sh) s += a.con === "grupo" ? 2.5 : 1.5;
+    if (it.bt === "popular") s += 0.9; else if (it.bt === "favorito" || it.bt === "mes") s += 0.7; else if (it.bt === "nuevo" || it.bt === "temporada") s += 0.5;
+    if (it.feat) s += 0.3;
     return s;
   }
-  function renderQuiz() {
-    var h = QQ.map(function (q) { return '<div class="qrow"><span>' + q[1] + '</span><div class="pickchips">' + q[2].map(function (o) { return '<button type="button" data-qa="' + q[0] + ":" + o[0] + '" aria-pressed="' + (QA[q[0]] === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div></div>"; }).join("");
-    var ranked = D.map(function (d) { return [d, qscore(d)]; }).filter(function (x) { return x[1] >= 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
-    h += '<div class="picks" aria-live="polite">' + (ranked.length ? '<p class="lead">Le recomendamos:</p>' + ranked.map(function (x, i) {
-      return '<button class="pick' + (i === 0 ? " top" : "") + '" type="button" data-id="' + x[0].id + '"><span class="ptag">' + (i === 0 ? "La mejor opción" : "") + "</span>" + cupSVG(x[0], "x") + "<b>" + esc(x[0].name) + "</b><small>" + esc(VIS[x[0].id].sub) + "</small></button>";
-    }).join("") : '<p class="lead">No hay una bebida con esa combinación. Pruebe cambiar una respuesta.</p>') + "</div>";
+  function ranked(a) {
+    return GM_ITEMS.filter(function (it) { return pass(it, a); }).map(function (it) { return { it: it, s: score(it, a) }; }).sort(function (x, y) { return y.s - x.s || x.it.price - y.it.price; });
+  }
+  function previewCount(q, v) {
+    var a = Object.assign({}, G.a); a[q.id] = v;
+    if (q.multi) return GM_ITEMS.filter(function (it) { return pass(it, G.a) && it.f.indexOf(v) > -1; }).length;
+    return GM_ITEMS.filter(function (it) { return pass(it, a); }).length;
+  }
+  function icon(it, cls) {
+    if (it.g && byId[it.g] && VIS[it.g]) return cupSVG(byId[it.g], cls || "x");
+    return '<i class="em" aria-hidden="true">' + it.e + "</i>";
+  }
+  function gmMoney(n) { return "$" + n; }
+
+  function gmStart() { G = { step: 0, a: {}, done: false, shown: {}, all: false }; gmRender(); }
+  function gmRender() { if (G.done) return gmResults(); gmQuestion(); }
+  function gmQuestion(cheer) {
+    var qs = gmQs(); if (G.step >= qs.length) { gmFinish(); return; }
+    var q = qs[G.step], cur = G.a[q.id], list = ranked(G.a);
+    var h = '<div class="gm"><div class="gm-top"><div class="gm-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + qs.length + '" aria-valuenow="' + G.step + '"><i style="width:' + Math.round(G.step / qs.length * 100) + '%"></i></div><span class="gm-lvl">Nivel ' + (G.step + 1) + " de " + qs.length + "</span></div>";
+    h += trayHTML(list);
+    h += '<div class="gm-q gm-slide"><h3>' + esc(q.q) + "</h3>" + (q.hint ? '<p class="hint">' + esc(q.hint) + "</p>" : "") + '<div class="gm-opts">';
+    q.o.forEach(function (o) {
+      var n = previewCount(q, o[0]), on = q.multi ? (cur || []).indexOf(o[0]) > -1 : cur === o[0];
+      var dis = (q.multi || !q.soft) && n === 0 && !on;
+      h += '<button class="gm-opt' + (o[4] ? " wide" : "") + '" type="button" data-gq="' + q.id + ":" + o[0] + '" aria-pressed="' + on + '"' + (dis ? " disabled" : "") + ">" +
+        (q.soft && !q.multi ? "" : '<span class="n" aria-label="' + n + ' opciones">' + n + "</span>") + '<span class="e" aria-hidden="true">' + o[1] + "</span><b>" + esc(o[2]) + "</b>" + (dis ? "<small>" + (q.multi ? "No hay con lo que eligió" : "Sin opciones con lo que eligió") + "</small>" : o[3] ? "<small>" + esc(o[3]) + "</small>" : "") + "</button>";
+    });
+    h += "</div>";
+    h += '<div class="gm-nav"><button class="btn tonal" type="button" data-gprev' + (G.step ? "" : " disabled") + ">← Anterior</button>" +
+      (q.multi ? '<button class="btn primary" type="button" data-gnext>' + ((cur || []).length ? "Continuar →" : "Sorpréndame →") + "</button>" : '<button class="btn tonal" type="button" data-gskip>Saltar →</button>') + "</div></div>";
+    h += '<p class="gm-msg' + (cheer ? " show" : "") + '" aria-live="polite">' + (cheer ? esc(cheer) : "") + "</p>";
+    h += "</div>";
     $("#quiz").innerHTML = h;
   }
+  function trayHTML(list) {
+    var n = list.length, prevN = G.lastN, top = list.slice(0, 14);
+    G.lastN = n;
+    var h = '<section class="gm-tray" aria-label="Su charola"><div class="th"><b>🧺 Su charola</b><span><span class="num' + (prevN != null && prevN !== n ? " bump" : "") + '">' + n + "</span> " + (n === 1 ? "antojo" : "antojos") + "</span></div>";
+    h += '<div class="gm-strip">' + top.map(function (x) {
+      var isNew = !G.shown[x.it.id]; G.shown[x.it.id] = 1;
+      return '<div class="gm-mini' + (isNew && prevN != null ? " in" : "") + '"><span class="ic">' + icon(x.it) + "</span><span>" + esc(x.it.name) + "</span></div>";
+    }).join("") + (n > top.length ? '<div class="gm-mini"><span class="ic" style="font-size:16px;font-weight:900;color:var(--gold-ink)">+' + (n - top.length) + "</span><span>y más</span></div>" : "") + "</div>";
+    var keep = {}; top.forEach(function (x) { keep[x.it.id] = 1; }); G.shown = keep;
+    return h + "</section>";
+  }
+  function gmAnswer(id, v) {
+    var q = GQ.filter(function (x) { return x.id === id; })[0];
+    if (q.multi) {
+      var arr = (G.a[id] || []).slice(), i = arr.indexOf(v);
+      if (i > -1) arr.splice(i, 1); else arr.push(v);
+      G.a[id] = arr; gmQuestion(); return;
+    }
+    G.a[id] = v;
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+    // Si una respuesta posterior ya no aplica o deja sin opciones, se borra
+    gmQs().slice(G.step + 1).forEach(function (qq) { if (!qq.soft && !qq.multi && G.a[qq.id] && previewCount(qq, G.a[qq.id]) === 0) delete G.a[qq.id]; });
+    gmNext();
+  }
+  function gmNext() {
+    G.step++;
+    var qs = gmQs();
+    if (G.step >= qs.length) { gmFinish(); return; }
+    gmQuestion(G.step % 2 ? CHEERS[Math.floor(Math.random() * CHEERS.length)] : "");
+    var sc = $("#s-elegir"); if (sc) sc.scrollTop = 0;
+  }
+  function gmFinish() {
+    G.done = true;
+    var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("#quiz").innerHTML = '<div class="gm-load" aria-live="polite"><span class="cup" aria-hidden="true">☕</span><b>Preparando su menú…</b><span style="color:var(--soft)">Revisando todo el menú de Aroma a Café</span></div>';
+    setTimeout(function () { if (current() !== "elegir") return; gmResults(); if (!reduce) confetti(); }, reduce ? 200 : 1100);
+  }
+  function confetti() {
+    var box = document.createElement("div"), cols = ["#c9a227", "#e0bd4a", "#a88720", "#f5efe5", "#6b4423", "#cfc5b7"];
+    box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 46; i++) {
+      var c = document.createElement("i");
+      c.style.left = Math.random() * 100 + "%"; c.style.background = cols[i % cols.length];
+      c.style.setProperty("--dx", (Math.random() * 120 - 60) + "px"); c.style.setProperty("--r", (Math.random() * 720 - 360) + "deg");
+      c.style.animationDelay = Math.random() * 0.5 + "s"; box.appendChild(c);
+    }
+    document.body.appendChild(box); setTimeout(function () { box.remove(); }, 3200);
+  }
+  function profile(a) {
+    var base = a.tipo === "c" ? (a.com === "salado" ? "Antojo salado" : a.com === "dulce" ? "Antojo goloso" : "Antojo de vitrina")
+      : a.temp === "cal" ? "Alma de taza caliente" : a.temp === "hielo" ? "Espíritu refrescante" : a.temp === "lic" ? "Corazón de frappé" : "Explorador del menú";
+    var tail = a.int === "fuerte" ? "sin miedo a lo intenso" : a.cafe === "no" ? "sin café y con mucho sabor" : a.dulce === "muy" ? "con corazón dulce" : (a.fl || []).indexOf("unico") > -1 ? "con ganas de probar algo nuevo" : (a.fl || []).indexOf("trad") > -1 ? "con sabor a México" : a.dulce === "poco" ? "de gusto sobrio" : "de buen gusto";
+    return base + ", " + tail;
+  }
+  function link(it) { return MENU_URL + "#/p/" + encodeURIComponent(it.id); }
+  function pctOf(s, max, min) { return max === min ? 96 : Math.round(68 + (s - min) / (max - min) * 30); }
+  function cardHTML(x, mx, mn) {
+    var it = x.it, p = pctOf(x.s, mx, mn);
+    return '<li><a class="gm-card" href="' + link(it) + '" target="_blank" rel="noopener">' + (it.badge ? '<span class="bd">' + esc(it.badge) + "</span>" : "") + '<span class="ic">' + icon(it) + '</span><span class="nm">' + esc(it.name) + '</span><span class="tg">' + esc(it.tag) + '</span><span class="ft"><span class="pr">' + (it.from ? "Desde " : "") + gmMoney(it.price) + '</span><span class="mt">' + p + '% match</span></span><span class="meter"><i style="width:' + p + '%"></i></span></a></li>';
+  }
+  function gmResults() {
+    var a = G.a, list = ranked(a), relaxed = false;
+    if (!list.length) { relaxed = true; var a2 = Object.assign({}, a); delete a2.pres; delete a2.crema; list = ranked(a2); if (!list.length) { delete a2.temp; list = ranked(a2); } }
+    var bs = list.filter(function (x) { return x.it.k === "b"; }), cs = list.filter(function (x) { return x.it.k === "c"; });
+    var mx = list.length ? list[0].s : 0, mn = list.length ? list[list.length - 1].s : 0;
+    var okB = {}, okC = {}; bs.forEach(function (x) { okB[x.it.id] = x.s; }); cs.forEach(function (x) { okC[x.it.id] = x.s; });
+    var combos = GM_COMBOS.map(function (c) {
+      var bScore = c.cb.b.reduce(function (m, id) { return okB[id] != null ? Math.max(m, okB[id]) : m; }, null);
+      var cScore = c.cb.c.reduce(function (m, id) { return okC[id] != null ? Math.max(m, okC[id]) : m; }, null);
+      var ok = a.tipo === "c" ? cScore != null : bScore != null && (a.tipo !== "bc" || !c.cb.c.length || cScore != null);
+      if (!ok) return null;
+      var s = (bScore || 0) + (cScore || 0) * 0.6 + (c.cb.mo && c.cb.mo === a.mom ? 2 : 0) + (c.cb.sh && (a.con === "pareja" || a.con === "grupo") ? 2 : 0);
+      return { it: c, s: s };
+    }).filter(Boolean).sort(function (x, y) { return y.s - x.s; });
+    var hero = (a.tipo === "c" ? cs[0] : bs[0]) || list[0];
+    var ans = [];
+    gmQs().forEach(function (q) { var v = a[q.id]; if (!v || v === "any") return; (q.multi ? v : [v]).forEach(function (vv) { var o = q.o.filter(function (oo) { return oo[0] === vv; })[0]; if (o) ans.push(o[1] + " " + o[2]); }); });
+    var h = '<div class="gm"><div class="gm-prof"><small>Su perfil cafetero</small><h2>' + esc(profile(a)) + "</h2><p>Encontramos <b>" + list.length + "</b> " + (list.length === 1 ? "opción" : "opciones") + " del menú de Aroma a Café para usted ✨</p>" +
+      (ans.length ? '<div class="gm-ans">' + ans.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + "</div>" : "") + "</div>";
+    if (relaxed) h += '<p class="gm-note">No hubo coincidencias exactas; estas opciones se acercan mucho a lo que eligió.</p>';
+    if (hero) {
+      var it = hero.it;
+      h += '<article class="gm-hero"><span class="k">🏆 Su match perfecto</span><span class="ic">' + icon(it, "x") + "</span><h3>" + esc(it.name) + '</h3><span class="gm-pct">' + pctOf(hero.s, mx, mn) + "% match</span><p>" + esc(it.desc || it.tag) + "</p>" +
+        (it.note ? '<p style="font-size:13px;color:var(--soft)">' + esc(it.note) + "</p>" : "") +
+        (a.cafe === "decaf" && it.decaf ? '<p style="font-size:13px;color:var(--soft)">🌙 Pídalo descafeinado al ordenar.</p>' : "") +
+        '<span class="pr">' + (it.from ? "Desde " : "") + gmMoney(it.price) + '</span><a class="btn primary" href="' + link(it) + '" target="_blank" rel="noopener">Pedir en el menú →</a></article>';
+    }
+    if (a.tipo === "bc" && bs.length && cs.length) {
+      var b0 = bs[0].it, c0 = cs[0].it, side = function (x) { return '<a class="side" href="' + link(x) + '" target="_blank" rel="noopener"><span class="ic">' + icon(x, "x") + "</span><b>" + esc(x.name) + "</b><small>" + gmMoney(x.price) + "</small></a>"; };
+      h += '<section class="gm-duo"><div class="gm-sec" style="margin:0"><h3>Pareja perfecta</h3><span class="rule"></span></div><div class="row2">' + side(b0) + '<span class="plus">+</span>' + side(c0) + '</div><div class="tot"><span>Las dos por</span><b>' + gmMoney(b0.price + c0.price) + "</b></div></section>";
+    }
+    var sec = function (title, arr, kind) {
+      if (!arr.length) return "";
+      var lim = G.all ? arr.length : 8, out = '<div class="gm-sec"><h3>' + title + '</h3><span class="rule"></span><span class="count">' + arr.length + "</span></div>";
+      out += '<ul class="gm-grid">' + arr.slice(0, lim).map(function (x) { return cardHTML(x, mx, mn); }).join("") + "</ul>";
+      if (arr.length > lim) out += '<button class="btn outline gm-more" type="button" data-gall>Ver las ' + arr.length + " " + kind + "</button>";
+      return out;
+    };
+    var notHero = function (x) { return x !== hero; };
+    h += sec("Más bebidas para usted", bs.filter(notHero), "bebidas");
+    h += sec(a.tipo === "c" ? "Más antojos para usted" : "Para acompañar", cs.filter(notHero), "opciones");
+    if (combos.length) {
+      h += '<div class="gm-sec"><h3>Combos que le convienen</h3><span class="rule"></span><span class="count">' + combos.length + '</span></div><ul class="gm-grid">' + combos.map(function (x) {
+        var c = x.it, save = c.regular > c.price ? c.regular - c.price : 0;
+        return '<li><a class="gm-card" href="' + link(c) + '" target="_blank" rel="noopener"><span class="ic">🎁</span><span class="nm">' + esc(c.name) + '</span><span class="tg">' + esc(c.tag) + '</span><span class="ft"><span class="pr">' + gmMoney(c.price) + "</span>" + (save ? '<span class="mt" style="color:var(--ok)">Ahorra ' + gmMoney(save) + "</span>" : "") + "</span></a></li>";
+      }).join("") + "</ul>";
+    }
+    h += '<div class="gm-end"><button class="btn primary" type="button" data-gagain>🎲 Jugar otra vez</button><button class="btn tonal" type="button" data-gedit>Cambiar mis respuestas</button>' +
+      '<a class="btn tonal" href="' + MENU_URL + '" target="_blank" rel="noopener">Ver todo el menú</a></div>';
+    h += '<p class="gm-note">Toque cualquier producto para verlo en el menú y pedirlo ☕</p></div>';
+    $("#quiz").innerHTML = h;
+  }
+  function renderQuiz() { if (!G.done && G.step === 0 && !Object.keys(G.a).length) G.lastN = null; gmRender(); }
 
   /* ---------- Cliente: diferencias ---------- */
   var PAIRS = [["espresso", "americano", "Mismo café. El espresso es pequeño e intenso; el americano lleva agua caliente y es más grande y suave."], ["latte", "capuchino", "Mismo café y misma leche. La diferencia es la espuma: el capuchino lleva una capa gruesa; el latte, una capa fina y más leche."], ["macchiato", "latte-macchiato", "El macchiato es casi todo café con una cucharada de espuma. El latte macchiato es casi todo leche, en vaso alto con capas."], ["cortado", "flat-white", "El cortado es mitad café y mitad leche, casi sin espuma. El flat white lleva más leche, muy sedosa."], ["latte-frio", "frappe", "El latte frío lleva hielo en cubos. El frappé se licua como granizado y es más dulce."], ["americano-frio", "cold-brew", "El americano frío se hace con espresso al momento. El cold brew se prepara en frío por horas: más suave y sin acidez."]];
@@ -1830,7 +2211,13 @@ a.wide-card { color: inherit; text-decoration: none; }
       if (inp) inp.value = Pq[field]; renderCalcOut(); return;
     }
     if (t.hasAttribute("data-cdose")) { CS.dose = +t.getAttribute("data-cdose"); renderCalc(); return; }
-    if (t.hasAttribute("data-qa")) { var qa = t.getAttribute("data-qa").split(":"); QA[qa[0]] = qa[1]; renderQuiz(); return; }
+    if (t.hasAttribute("data-gq")) { var gq2 = t.getAttribute("data-gq").split(":"); gmAnswer(gq2[0], gq2[1]); return; }
+    if (t.hasAttribute("data-gprev")) { if (G.step > 0) { G.step--; gmQuestion(); } return; }
+    if (t.hasAttribute("data-gskip")) { var qsk = gmQs()[G.step]; if (qsk && !G.a[qsk.id]) G.a[qsk.id] = "any"; gmNext(); return; }
+    if (t.hasAttribute("data-gnext")) { gmNext(); return; }
+    if (t.hasAttribute("data-gall")) { G.all = true; var scA = $("#s-elegir").scrollTop; gmResults(); $("#s-elegir").scrollTop = scA; return; }
+    if (t.hasAttribute("data-gagain")) { gmStart(); $("#s-elegir").scrollTop = 0; return; }
+    if (t.hasAttribute("data-gedit")) { G.done = false; G.step = 0; G.all = false; gmQuestion(); $("#s-elegir").scrollTop = 0; return; }
     if (t.hasAttribute("data-rfm")) { readForm(); var mm = t.getAttribute("data-rfm"); RF.metodo = RF.metodo === mm ? "" : mm; renderRegistro(); return; }
     if (t.hasAttribute("data-rfn")) { readForm(); var nn = t.getAttribute("data-rfn"), ni = RF.notas.indexOf(nn); if (ni > -1) RF.notas.splice(ni, 1); else RF.notas.push(nn); renderRegistro(); return; }
     if (t.hasAttribute("data-rfc")) { readForm(); RF.cal = +t.getAttribute("data-rfc"); renderRegistro(); return; }
