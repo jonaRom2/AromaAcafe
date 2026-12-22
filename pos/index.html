@@ -665,7 +665,7 @@ body.tk-vis #goTicket{display:none!important;}
   </div>
   <div class="cards2">
     <div class="box"><h3>Local</h3>
-      <div class="frm"><label>Número de mesas<input id="cfgMesas" type="number" min="0" max="20"></label><label>Celular DiMo<input id="cfgDimo" type="tel"></label><label>Minutos para alerta en barra<input id="cfgLate" type="number" min="3" max="60"></label><label>Pedidos con hora: avisar antes (min)<input id="cfgPrep" type="number" min="5" max="90"></label></div>
+      <div class="frm"><label>Número de mesas<input id="cfgMesas" type="number" min="0" max="20"></label><label>Celular DiMo<input id="cfgDimo" type="tel"></label><label>Minutos para alerta en barra<input id="cfgLate" type="number" min="3" max="60"></label><label>Pedidos con hora: avisar antes (min)<input id="cfgPrep" type="number" min="5" max="90"></label><label>Cumpleaños: días después para usar el regalo<input id="cfgCumd" type="number" min="0" max="31"></label></div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="cfgLoza" style="width:20px;height:20px">En mesa se sirve en taza o plato de loza (no descontar vasos ni platos desechables)</label>
       <button class="btn b-dark b-sm" id="cfgSave" style="margin-top:12px">Guardar</button></div>
     <div class="box"><h3>Respaldo</h3><p class="muted" style="font-size:.88rem;margin-bottom:10px">Los datos viven en esta tablet. Descargue un respaldo cada semana (al cerrar la semana es buen momento).</p>
@@ -871,7 +871,7 @@ body.tk-vis #goTicket{display:none!important;}
   <div class="mf"><button class="btn b-line" data-close>Cerrar</button></div></div></div>
 
 <div class="mod" id="mClis"><div class="mbox wide"><div class="mh"><div><h2>👥 Clientes</h2><div class="sub">Sellos de lealtad por nombre o número de WhatsApp</div></div><button class="cl" data-close>×</button></div>
-  <div class="mb"><input id="clQ" type="search" placeholder="Buscar por nombre o número…" style="margin-bottom:10px"><div id="clNew"></div><div id="clList"></div></div>
+  <div class="mb"><input id="clQ" type="search" placeholder="Buscar por nombre o número…" style="margin-bottom:10px"><div id="clNew"></div><div id="clCum"></div><div id="clList"></div></div>
   <div class="mf"><button class="btn b-line" id="clAdd">➕ Agregar cliente</button><button class="btn b-line" data-close>Cerrar</button></div></div></div>
 
 <div class="mod" id="mProv"><div class="mbox" style="max-width:460px"><div class="mh"><div><h2 id="pvTitle">Proveedor</h2></div><button class="cl" data-close>×</button></div>
@@ -1326,6 +1326,8 @@ let PROMOS=S.get('promos',null);if(!PROMOS){PROMOS=PROMO_DEF;S.set('promos',PROM
 /* premios intermedios de la tarjeta impresa: hito = número de visita en que se dan (se editan en Admin → Promociones) */
 if(!S.get('hitos1',0)){S.set('hitos1',1);const k=PROMOS.findIndex(p=>p.sellos);if(k>=0&&!PROMOS.some(p=>p.hito)){
   PROMOS.splice(k,0,...[[5,25],[7,50]].map(([h,v])=>({id:'lealtad'+h,nombre:'Tarjeta '+h+'.ª visita · '+v+'%',tipo:'pct',valor:v,aplica:'bebidas',activa:true,hasta:'',pin:false,sellos:false,hito:h})));S.set('promos',PROMOS);}}
+/* regalo de cumpleaños: un postre de los que haya ese día, una vez al año */
+if(!S.get('cumple1',0)){S.set('cumple1',1);if(!PROMOS.some(p=>p.cumple)){PROMOS.push({id:'cumple',nombre:'Cumpleaños · postre de regalo',tipo:'pct',valor:100,aplica:'alimentos',activa:true,hasta:'',pin:false,sellos:false,cumple:true});S.set('promos',PROMOS);}}
 const NODRINK=['croissants','tortas','botanas','postres','grano','combos'];
 function isDrinkItem(i){const p=prod(i.pid);return !!p&&!NODRINK.includes(p.cat);}
 function isFoodItem(i){const p=prod(i.pid);return !!p&&['croissants','tortas','botanas','postres'].includes(p.cat);}
@@ -1339,9 +1341,9 @@ function units(o){const U=[];o.items.forEach(i=>{for(let k=0;k<i.qty;k++)U.push(
 let CBU={},CBCOST={},promoAuth=false;
 function promoTotal(o){let t=0;units(o).forEach(u=>{const p=PROMOS.find(x=>x.id===CBU[u.key]);if(p)t+=promoOff(p,u.it.precioU);});return Math.round(t*100)/100;}
 function promoGroups(o){const G={};units(o).forEach(u=>{const p=PROMOS.find(x=>x.id===CBU[u.key]);if(!p)return;const g=G[p.id]=G[p.id]||{id:p.id,nombre:p.nombre,n:0,monto:0,productos:[]};g.n++;g.monto=Math.round((g.monto+promoOff(p,u.it.precioU))*100)/100;g.productos.push(u.it.nombre);});return Object.values(G);}
-function renderPromo(){const o=cur();const act=PROMOS.filter(promoVig);
+function renderPromo(){const o=cur();const act=PROMOS.filter(p=>promoVig(p)&&!p.cumple);
   if(o&&o.igual){$('cbPromoG').hidden=true;CBU={};$('cbPromo').innerHTML='';$('cbPromoSum').textContent='';return;}
-  const U=units(o).filter(u=>act.some(p=>promoFits(p,u.it)));
+  const U=units(o).filter(u=>!u.it.cum&&act.some(p=>promoFits(p,u.it)));
   $('cbPromoG').hidden=!act.length||!U.length;
   $('cbPromo').innerHTML=U.map(u=>{const i=u.it,sel=PROMOS.find(x=>x.id===CBU[u.key]);
     const off=sel?promoOff(sel,i.precioU):0,cost=CBCOST[i.uid];
@@ -1357,7 +1359,8 @@ function renderPromo(){const o=cur();const act=PROMOS.filter(promoVig);
 $('cbPromo').addEventListener('click',e=>{const b=e.target.closest('.prm-b');if(!b)return;
   if(esTarjeta(b.dataset.p)&&Object.keys(CBU).some(k=>k!==b.dataset.u&&esTarjeta(CBU[k])))return toast('La tarjeta de lealtad es personal: un premio por visita','err');
   CBU[b.dataset.u]=CBU[b.dataset.u]===b.dataset.p?undefined:b.dataset.p;if(!CBU[b.dataset.u])delete CBU[b.dataset.u];
-  promoAuth=false;renderPromo();cbUpd();});
+  if(CBU[b.dataset.u]&&esTarjeta(b.dataset.p)&&cumItem(cur())){cumQuitar();toast('Se quitó el postre de cumpleaños: es un regalo por visita');}
+  promoAuth=false;renderPromo();cbUpd();cbCliRender();});
 /* ---------- CLIENTES (sellos por WhatsApp) ---------- */
 let CLIS=S.get('clientes',{});Object.keys(CLIS).forEach(k=>{CLIS[k].id=k;if(CLIS[k].tel==null)CLIS[k].tel='';});const saveClis=()=>S.set('clientes',CLIS);
 const cliKey=v=>v&&(v.cli||v.tel)||'';const isTel=k=>/^\d{10}$/.test(k||'');
@@ -1370,7 +1373,7 @@ function cliTelTxt(c){return c.tel?'+52 '+fmtTel(c.tel):'Sin número';}
 function cliMerge(from,to){const a=CLIS[from],b=CLIS[to];if(!a||!b||from===to)return;
   b.sellos+=a.sellos;b.visitas+=a.visitas;b.canjes=(b.canjes||0)+(a.canjes||0);b.gasto=Math.round((b.gasto+a.gasto)*100)/100;
   b.primera=Math.min(b.primera||a.primera||Date.now(),a.primera||b.primera||Date.now());b.ultima=Math.max(b.ultima||0,a.ultima||0);
-  if(a.selloDia&&(!b.selloDia||a.selloDia>b.selloDia))b.selloDia=a.selloDia;if(!b.nombre)b.nombre=a.nombre;
+  if(a.selloDia&&(!b.selloDia||a.selloDia>b.selloDia))b.selloDia=a.selloDia;if(!b.nombre)b.nombre=a.nombre;if(!b.cumple&&a.cumple){b.cumple=a.cumple;if(a.cumpleAlta)b.cumpleAlta=a.cumpleAlta;}if(a.cumpleUso)b.cumpleUso=Math.max(+b.cumpleUso||0,a.cumpleUso);
   delete CLIS[from];CLITO[from]=to;VENTAS.forEach(v=>{if(v.cli===from){v.cli=to;if(isTel(to)&&!v.tel)v.tel=to;}});OPEN.forEach(o=>{if(o.cli===from)o.cli=to;});
   log('Unir clientes',(a.nombre||from)+' → '+(b.nombre||fmtTel(to)));}
 /* agrega número a un cliente que estaba solo con nombre; si ese número ya existe, los une */
@@ -1402,13 +1405,44 @@ function cliApply(v,tel,nombre){if(!tel||v.tel||v.cli)return;const l=loyal(),m=m
   if(nombre&&!genName(nombre)&&!c.nombre)c.nombre=nombre;c.visitas++;c.gasto=Math.round((c.gasto+v.total)*100)/100;c.ultima=v.ts;
   v.selloAntes=c.sellos;c.sellos=Math.max(0,c.sellos-red*m+(v.sellos||0));c.canjes+=red;
   v.cli=tel;if(c.tel)v.tel=c.tel;v.selloTot=c.sellos;v.selloDelta=c.sellos-v.selloAntes;v.selloMeta=m;v.selloCanje=red||undefined;saveClis();S.set('ventas',VENTAS);log('Cliente',(c.nombre||'Cliente')+(c.tel?' '+fmtTel(c.tel):' (sin número)')+' · '+c.sellos+'/'+m+' sellos');}
-function cliRevert(v){const c=CLIS[cliKey(v)];if(!c||v.selloAntes==null)return;const m=v.selloMeta||meta();
+function cliRevert(v){const c=CLIS[cliKey(v)];if(c&&v.cumple&&+c.cumpleUso===v.cumple)delete c.cumpleUso;if(!c||v.selloAntes==null)return;const m=v.selloMeta||meta();
   c.sellos=Math.max(0,v.selloDelta!=null?c.sellos-v.selloDelta:c.sellos-(v.sellos||0)+(v.selloCanje||0)*m);if((v.sellos||v.selloCanje)&&c.selloDia===dayOf(v.ts))delete c.selloDia;c.canjes=Math.max(0,c.canjes-(v.selloCanje||0));c.visitas=Math.max(0,c.visitas-1);c.gasto=Math.round((c.gasto-v.total)*100)/100;saveClis();}
+/* ---------- CUMPLEAÑOS ----------
+   c.cumple = 'MM-DD' (sin año). c.cumpleUso = año del cumpleaños ya festejado. Vale el día y CFG.cumd días después. */
+const MESC=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],CUMD=()=>CFG.cumd==null?7:CFG.cumd;
+const cumLbl=c=>c&&c.cumple?(+c.cumple.slice(3))+' '+MESC[+c.cumple.slice(0,2)-1]:'';
+function cumDia(c,y){return new Date(y,+c.cumple.slice(0,2)-1,+c.cumple.slice(3));}
+/* regresa {y: año que se festeja, n: días desde el cumpleaños} si hoy le toca regalo */
+function cumHoy(c){const pr=PROMOS.find(p=>p.cumple);if(!c||c.nuevo||!c.cumple||!pr||!promoVig(pr))return null;const t=d0(new Date());
+  for(const y of [t.getFullYear(),t.getFullYear()-1]){const n=Math.round((t-cumDia(c,y))/DAYMS);if(n>=0&&n<=CUMD())return +c.cumpleUso>=y?null:{y,n};}return null;}
+/* días que faltan para el próximo cumpleaños */
+function cumFalta(c){const t=d0(new Date());let n=Math.round((cumDia(c,t.getFullYear())-t)/DAYMS);if(n<0)n=Math.round((cumDia(c,t.getFullYear()+1)-t)/DAYMS);return n;}
+const cumItem=o=>o&&o.items.find(i=>i.cum);
+function cumQuitar(){const o=cur(),i=cumItem(o);if(!i)return;o.items=o.items.filter(x=>x!==i);delete CBU[i.uid+'#0'];saveOpen();cbLinesR();}
+/* postres que hay hoy, sin los agotados ni los que piden opciones; primero el último que se regaló */
+function cumPostres(){const u=S.get('cumPost','');return CAT.filter(p=>p.cat==='postres'&&!p.off&&!p.sizes&&!p.flavors&&!p.ask).sort((a,b)=>(b.id===u)-(a.id===u));}
+function cumSel(pre,v){const m=v?+v.slice(0,2):0,d=v?+v.slice(3):0;return '<select id="'+pre+'D" style="width:auto"><option value="">Día</option>'+Array.from({length:31},(_,k)=>'<option value="'+(k+1)+'"'+(d===k+1?' selected':'')+'>'+(k+1)+'</option>').join('')+'</select> <select id="'+pre+'M" style="width:auto"><option value="">Mes</option>'+MESC.map((x,k)=>'<option value="'+(k+1)+'"'+(m===k+1?' selected':'')+'>'+x+'</option>').join('')+'</select>';}
+/* '' si no se puso, null si la fecha no existe */
+function cumVal(pre){const D=$(pre+'D'),M=$(pre+'M');if(!D||!M)return '';const d=+D.value,m=+M.value;if(!d&&!m)return '';if(!d||!m||d>[31,29,31,30,31,30,31,31,30,31,30,31][m-1])return null;return String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
+function cumCard(c,o){const g=cumItem(o);
+  if(g)return '<span>🎂 Postre de regalo: <b>'+esc(g.nombre)+'</b></span><button class="btn b-line b-sm" id="cumX">Quitar</button>';
+  if(!c.cumple)return '<button class="btn b-line b-sm" id="cumAdd">🎂 Anotar cumpleaños</button><span id="cumF" hidden>'+cumSel('cu','')+' <button class="btn b-main b-sm" id="cumOk">Guardar</button></span>';
+  const h=cumHoy(c);if(!h)return '<span class="muted" style="font-weight:400">🎂 '+cumLbl(c)+(+c.cumpleUso&&(cumFalta(c)>300||!cumFalta(c))?' · ya recibió su regalo':'')+'</span>';
+  const L=cumPostres();return '<span>🎂 '+(h.n?'Su cumpleaños fue el '+cumLbl(c)+': ¡felicítelo(a)!':'¡Hoy es su cumpleaños!')+(c.cumpleAlta===dayOf()?' <span class="muted" style="font-weight:400">(fecha anotada hoy: puede pedir una identificación)</span>':'')+'</span>'+
+    (o&&o.igual?'<span class="muted" style="font-weight:400">(cóbrela "cada quien lo suyo" para dar su regalo)</span>':L.length?'<select id="cumP" style="width:auto">'+L.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select><button class="btn b-ok b-sm" id="cumGo">Regalar postre</button>':'<span class="muted" style="font-weight:400">No hay postres disponibles</span>');}
+$('cbCli').addEventListener('click',e=>{const id=e.target.id,o=cur(),c=CBCLI;if(!o||!c)return;
+  if(id==='cumAdd'){e.target.hidden=true;$('cumF').hidden=false;}
+  else if(id==='cumOk'){const v=cumVal('cu');if(!v)return toast('Elija el día y el mes','err');c.cumple=v;c.cumpleAlta=dayOf();saveClis();log('Cumpleaños',(c.nombre||fmtTel(c.tel))+' · '+cumLbl(c));cbCliRender();}
+  else if(id==='cumX'){cumQuitar();cbCliRender();cbUpd();}
+  else if(id==='cumGo'){const p=prod($('cumP').value),h=cumHoy(c);if(!p||p.off||!h||cumItem(o))return;
+    if(Object.values(CBU).some(esTarjeta))return toast('Ya se aplicó el premio de la tarjeta: es un regalo por visita','err');
+    const it={uid:uid(),pid:p.id,nombre:p.name,icono:emoji(p),detalle:'Regalo de cumpleaños',tamano:'',leche:'',notas:'',qty:1,precioU:p.price,total:p.price,estado:'nuevo',si:0,flavor:'',grams:0,cafeId:'',temp:'',decaf:false,cum:c.id,cumY:h.y};
+    o.items.push(it);CBU[it.uid+'#0']='cumple';S.set('cumPost',p.id);saveOpen();cbLinesR();cbCliRender();cbUpd();toast('🎂 Entregue: '+p.name);}});
 let CBCLI=null,CBPICK=null;
 function cliCard(c,o){const m=meta(),gift=premio(c);
   return '<div class="cli-i'+(gift?' gift':'')+'"><b>'+esc(c.nombre||'Cliente')+'</b> <span class="muted" style="font-weight:400">'+cliTelTxt(c)+'</span> '+dots(c.sellos,m)+' <span>'+stx(c.sellos,m)+' sellos · '+c.visitas+' visita(s)'+(c.ultima?' · última '+new Date(c.ultima).toLocaleDateString('es-MX'):'')+'</span>'+
     (gift?'<span>🎁 '+(c.sellos>=m?'¡Tiene una bebida gratis!':'Hoy es su '+gift.n+'.ª visita: '+esc(premioLbl(gift.p)))+'</span>'+(o&&o.igual?'<span class="muted" style="font-weight:400">(cóbrela "cada quien lo suyo" para aplicarla)</span>':'<button class="btn b-ok b-sm" id="cbGift">Aplicar '+(gift.p.hito?esc(premioLbl(gift.p).replace(' en su bebida','')):'bebida gratis')+'</button>'):'')+
-    '<button class="btn b-line b-sm" id="cbCliX">Cambiar</button></div>';}
+    cumCard(c,o)+'<button class="btn b-line b-sm" id="cbCliX">Cambiar</button></div>';}
 function cliOpts(L){return L.map(c=>'<button type="button" class="cli-op" data-pick="'+esc(c.id)+'"><span class="nm"><b>'+esc(c.nombre||'Sin nombre')+'</b><small>'+cliTelTxt(c)+(c.ultima?' · última '+new Date(c.ultima).toLocaleDateString('es-MX'):'')+'</small></span>'+dots(c.sellos,meta())+' <b>'+c.sellos+'/'+meta()+'</b>'+(premio(c)?' 🎁':'')+'</button>').join('');}
 /* sugerencias de clientes registrados al escribir un nombre */
 function sugHtml(raw,lim){const q=String(raw||'').trim();if(!/[a-zñáéíóúü]/i.test(q)?q.replace(/\D/g,'').length<3:norm(q).length<2)return '';
@@ -1417,6 +1451,7 @@ function recentClis(n){return Object.values(CLIS).filter(c=>c.ultima).sort((a,b)
 function cbPick(key){const c=CLIS[key],o=cur();if(!c)return;CBPICK={key};if(o){o.cli=key;o.tel=c.tel||'';if(genName(o.cliente)&&c.nombre)o.cliente=c.nombre;saveOpen();}
   $('cbTel').value=c.nombre||fmtTel(c.tel);cbCliRender();}
 function cbCliRender(){const o=cur(),el=$('cbTel'),raw=el.value;CBCLI=null;
+  const cg=cumItem(o);if(cg&&!(CBPICK&&CBPICK.key===cg.cum)){cumQuitar();cbUpd();}
   const pk=CBPICK&&CBPICK.key&&CLIS[CBPICK.key];
   if(pk){CBCLI=pk;$('cbCc').textContent=/[a-zñ]/i.test(raw)?'👤':'+52';$('cbCli').innerHTML=cliCard(pk,o);renderPromo();return;}
   CBPICK=null;const hasL=/[a-zñáéíóúü]/i.test(raw);
@@ -1444,9 +1479,10 @@ $('cbCli').addEventListener('click',e=>{const pb=e.target.closest('[data-pick]')
   if(e.target.id==='cbCliX'){CBPICK=null;const o=cur();if(o){o.cli='';o.tel='';saveOpen();}$('cbTel').value='';cbCliRender();$('cbTel').focus();return;}
   if(e.target.id!=='cbGift')return;const g=premio(CBCLI),o=cur();if(!g||!o)return;const l=g.p;
   if(Object.values(CBU).some(esTarjeta))return toast('Ya se aplicó el premio de la tarjeta','err');
-  const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 '+(l.hito?premioLbl(l)+': ':'Bebida gratis aplicada: ')+u.it.nombre);});
+  if(cumItem(o))return toast('Ya lleva su postre de cumpleaños: es un regalo por visita. Quítelo si prefiere el premio de la tarjeta','err');
+  const u=units(o).filter(u=>!CBU[u.key]&&!u.it.cum&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 '+(l.hito?premioLbl(l)+': ':'Bebida gratis aplicada: ')+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v41',APPDATE='22/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='v42',APPDATE='22/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['total','Al total'],['prod','A un producto'],['cortesia','Cortesía (100%)']];
 const DESC_WHY=['Familiar','Amigo(a)','Cliente frecuente','Compensación'];
@@ -1492,7 +1528,8 @@ function extraDesc(o){const rest=Math.max(0,oTotal(o)-promoTotal(o));let d=0;
 function descAmt(o){return Math.round((promoTotal(o)+extraDesc(o))*100)/100;}
 /* al cobrar se piden los sellos más recientes de la otra tablet */
 function openPay(){openPay0.apply(null,arguments);if(SY&&SYST==='ok')syRun();}
-function openPay0(){const o=cur();if(!o||!o.items.length)return;
+function cbLinesR(){const o=cur();if(!o)return;$('cbLines').innerHTML=o.items.map(i=>'<div><span>'+qtxt(i.qty)+'× '+esc(i.nombre)+(i.detalle?' <span class="muted">('+esc(i.detalle)+')</span>':'')+'</span><span class="money">'+money(i.total)+'</span></div>').join('')+'<div><b>Subtotal</b><b class="money">'+money(oTotal(o))+'</b></div>';}
+function openPay0(){const o=cur();if(o&&cumItem(o))o.items=o.items.filter(i=>!i.cum);if(!o||!o.items.length)return;
   if(o.igualN&&!o.part)return openSplit();
   if(TURNO&&cierreState()==='ayer'&&!(TURNO.pos&&Date.now()<TURNO.pos)){showCierre(true);return;}
   CB={pay:o.pagoPrev==='Transferencia'?'Transferencia':'Efectivo',desc:'none',dt:'pct'};CBU={};CBX={};promoAuth=false;descAuth=false;
@@ -1501,7 +1538,7 @@ function openPay0(){const o=cur();if(!o||!o.items.length)return;
   $('cbSub').textContent=oLabel(o)+(o.part?' · '+o.partLbl:'');
   $('cbSplit').innerHTML=o.part?'<div class="split-bar">👥 '+esc(o.partLbl)+(o.igual?' · partes iguales':' · lo que consumió')+'<button class="btn b-line b-sm" id="cbBack">← Elegir otra vez</button></div>':
     (oQty(o)>1?'<div class="split-bar">¿Pagan por separado?<button class="btn b-line b-sm" id="cbDiv">👥 Dividir cuenta</button></div>':'');
-  $('cbLines').innerHTML=o.items.map(i=>'<div><span>'+qtxt(i.qty)+'× '+esc(i.nombre)+(i.detalle?' <span class="muted">('+esc(i.detalle)+')</span>':'')+'</span><span class="money">'+money(i.total)+'</span></div>').join('')+'<div><b>Subtotal</b><b class="money">'+money(oTotal(o))+'</b></div>';
+  cbLinesR();
   $('cbDesc').innerHTML=DESCS.filter(([v])=>v!=='prod'||!o.igual).map(([v,l])=>'<button class="op'+(v===CB.desc?' on':'')+'" data-v="'+v+'">'+l+'</button>').join('');
   $('cbPay').innerHTML=PAYS.map(([v,l])=>'<button class="op'+(v===CB.pay?' on':'')+'" data-v="'+v+'">'+l+'</button>').join('');
   $('cbDescAmt').value='';$('cbDescWhy').value='';$('cbRec').value='';$('cbDimoOk').checked=false;
@@ -1547,6 +1584,7 @@ $('cbOk').onclick=()=>{
   if(CB.tip==='otro'&&!tip)return toast('Escriba el monto de la propina o elija "Sin propina"','err');
   if(CB.pay==='Efectivo'&&$('cbRec').value!==''&&+$('cbRec').value<t+tip)return toast('El monto recibido es menor al total'+(tip?' con propina':''),'err');
   if(CB.pay==='Transferencia'&&!$('cbDimoOk').checked)return toast('Marque "Transferencia verificada" cuando la vea en el banco','err');
+  if(cumItem(o)&&!o.items.some(i=>!i.cum))return toast('El postre de cumpleaños acompaña una compra','err');
   const now=new Date();const d=descAmt(o);
   const PG=promoGroups(o),xd=extraDesc(o);
   const motivo=[...PG.map(g=>g.nombre+(g.n>1?' ×'+g.n:'')),xd?descLbl(o):''].filter(Boolean).join(' · ');
@@ -1567,6 +1605,7 @@ $('cbOk').onclick=()=>{
   if(CBPICK){if(CBPICK.key&&CLIS[CBPICK.key])cliApply(vNew,CBPICK.key,o.cliente);
     else if(CBPICK.tel){const nm=document.getElementById('cbCliNom');cliApply(vNew,CBPICK.tel,nm&&nm.value.trim()?nm.value.trim():o.cliente);}
     else if(CBPICK.sinTel&&CBPICK.nombre)cliApply(vNew,'n'+Date.now().toString(36),CBPICK.nombre);}
+  const gc=cumItem(o),cc=gc&&CLIS[cliKey(vNew)];if(cc){cc.cumpleUso=gc.cumY;vNew.cumple=gc.cumY;saveClis();S.set('ventas',VENTAS);log('Regalo de cumpleaños',(cc.nombre||fmtTel(cc.tel))+' · '+gc.nombre);}
   CBPICK=null;
   if(vNew.propina)log('Propina',money(vNew.propina)+' · '+vNew.pago+' · ticket #'+vNew.id);if(vNew.descuento)log('Descuento',vNew.motivoDesc+' '+money(vNew.descuento)+' · ticket #'+vNew.id);
   showDone(vNew);
@@ -1605,7 +1644,7 @@ function makePart(o,take,mode,target){const P={id:'p'+uid(),tipo:o.tipo,mesa:o.m
 function mergeBack(P){const o=OPEN.find(x=>x.id===P.parent);OPEN=OPEN.filter(x=>x!==P);
   if(!o){delete P.part;delete P.parent;delete P.igual;OPEN.push(P);return P;}
   P.items.forEach(pi=>{const i=o.items.find(x=>x.uid===pi.uid);if(i){i.qty=Math.round((i.qty+pi.qty)*10000)/10000;i.total=Math.round((i.total+pi.total)*100)/100;}else o.items.push(pi);});return o;}
-function payClosed(){const o=cur();if(!o||!o.part)return;const par=mergeBack(o);curId=par.id;saveOpen();renderPed();}
+function payClosed(){const o=cur();if(o&&cumItem(o)){o.items=o.items.filter(i=>!i.cum);CBU={};saveOpen();if(!o.part)renderTicket();}if(!o||!o.part)return;const par=mergeBack(o);curId=par.id;saveOpen();renderPed();}
 $('spOk').onclick=()=>{const o=cur();if(!o)return;let P;
   if(SP.mode==='consumo'){const U=spUnits(o).filter(u=>SP.sel[u.key]);if(!U.length)return toast('Toque lo que va a pagar esta persona','err');
     const take={};U.forEach(u=>{take[u.it.uid]=(take[u.it.uid]||0)+u.q;});P=makePart(o,take,'consumo');}
@@ -2592,29 +2631,32 @@ $('qrWa').onclick=()=>{const v=QRV;closeM('mQr');if(v)openWaT(v);};
 let CLED=null;
 function clRender(){const q=norm($('clQ').value),qd=$('clQ').value.replace(/\D/g,''),m=meta();
   const L=Object.values(CLIS).filter(c=>!q||norm(c.nombre||'').includes(q)||(qd&&c.tel.includes(qd))).sort((a,b)=>(b.ultima||0)-(a.ultima||0));
+  const cu=L.filter(c=>c.cumple&&(cumHoy(c)||cumFalta(c)<=7)).sort((a,b)=>cumFalta(a)-cumFalta(b));
+  $('clCum').innerHTML=cu.length?'<div class="cli-i gift" style="margin-bottom:10px">🎂 <b>Cumpleaños cercanos:</b> '+cu.slice(0,12).map(c=>esc(c.nombre||fmtTel(c.tel))+' ('+(cumFalta(c)===0?'hoy':cumLbl(c))+')').join(' · ')+'</div>':'';
   $('clList').innerHTML=L.length?'<p class="muted" style="font-size:.85rem;margin-bottom:6px">'+L.length+' cliente(s) · '+L.filter(c=>/^🎁/.test(premioTxt(c.sellos,m))).length+' con premio en su próxima visita</p>'+L.slice(0,200).map(c=>CLED===c.id?
-    '<div class="cl-r"><div class="nm"><input id="clNom" value="'+esc(c.nombre||'')+'" placeholder="Nombre"><div class="telw" style="margin-top:6px"><span class="cc">+52</span><input id="clTel" type="tel" inputmode="numeric" maxlength="12" placeholder="Sin número" value="'+(c.tel?fmtTel(c.tel):'')+'"></div></div><label style="font-weight:700">Sellos <input id="clSel" type="number" min="0" step="1" value="'+c.sellos+'" style="width:80px"></label><button class="btn b-main b-sm" data-cls="'+esc(c.id)+'">Guardar</button><button class="btn b-line b-sm" data-clx="1">Cancelar</button></div>':
-    '<div class="cl-r"><div class="nm"><b>'+esc(c.nombre||'Sin nombre')+'</b><small>'+cliTelTxt(c)+' · '+c.visitas+' visita(s) · '+money(c.gasto)+(c.ultima?' · última '+new Date(c.ultima).toLocaleDateString('es-MX'):'')+(c.canjes?' · '+c.canjes+' canje(s)':'')+'</small></div>'+
+    '<div class="cl-r"><div class="nm"><input id="clNom" value="'+esc(c.nombre||'')+'" placeholder="Nombre"><div class="telw" style="margin-top:6px"><span class="cc">+52</span><input id="clTel" type="tel" inputmode="numeric" maxlength="12" placeholder="Sin número" value="'+(c.tel?fmtTel(c.tel):'')+'"></div><div style="margin-top:6px">🎂 '+cumSel('ce',c.cumple||'')+'</div></div><label style="font-weight:700">Sellos <input id="clSel" type="number" min="0" step="1" value="'+c.sellos+'" style="width:80px"></label><button class="btn b-main b-sm" data-cls="'+esc(c.id)+'">Guardar</button><button class="btn b-line b-sm" data-clx="1">Cancelar</button></div>':
+    '<div class="cl-r"><div class="nm"><b>'+esc(c.nombre||'Sin nombre')+'</b><small>'+cliTelTxt(c)+' · '+c.visitas+' visita(s) · '+money(c.gasto)+(c.ultima?' · última '+new Date(c.ultima).toLocaleDateString('es-MX'):'')+(c.canjes?' · '+c.canjes+' canje(s)':'')+(c.cumple?' · 🎂 '+cumLbl(c):'')+'</small></div>'+
     '<span>'+dots(c.sellos,m)+' <b>'+c.sellos+'/'+m+'</b>'+'<br><small class="muted">'+esc(premioTxt(c.sellos,m))+'</small></span>'+(c.tel?'<a class="btn b-line b-sm" href="https://wa.me/52'+c.tel+'" target="_blank" rel="noopener">💬</a>':'')+'<button class="btn b-line b-sm" data-cle="'+esc(c.id)+'">✏️</button></div>').join(''):
     '<p class="muted">'+(Object.keys(CLIS).length?'Sin resultados.':'Aún no hay clientes. Se registran al cobrar, con su nombre o su WhatsApp.')+'</p>';}
-function clNewRender(on){$('clNew').innerHTML=on?'<div class="og" style="margin-bottom:12px"><h4>➕ Nuevo cliente</h4><div style="display:grid;gap:8px"><input id="cnNom" placeholder="Nombre" autocapitalize="words"><div class="telw"><span class="cc">+52</span><input id="cnTel" type="tel" inputmode="numeric" maxlength="12" placeholder="Número (opcional)"></div><label style="font-weight:700">Sellos que ya trae <input id="cnSel" type="number" min="0" step="1" value="0" style="width:80px"></label><div style="display:flex;gap:8px"><button class="btn b-main b-sm" id="cnOk">Guardar cliente</button><button class="btn b-line b-sm" id="cnX">Cancelar</button></div></div></div>':'';
+function clNewRender(on){$('clNew').innerHTML=on?'<div class="og" style="margin-bottom:12px"><h4>➕ Nuevo cliente</h4><div style="display:grid;gap:8px"><input id="cnNom" placeholder="Nombre" autocapitalize="words"><div class="telw"><span class="cc">+52</span><input id="cnTel" type="tel" inputmode="numeric" maxlength="12" placeholder="Número (opcional)"></div><div style="font-weight:700">🎂 Cumpleaños (opcional) '+cumSel('cn','')+'</div><label style="font-weight:700">Sellos que ya trae <input id="cnSel" type="number" min="0" step="1" value="0" style="width:80px"></label><div style="display:flex;gap:8px"><button class="btn b-main b-sm" id="cnOk">Guardar cliente</button><button class="btn b-line b-sm" id="cnX">Cancelar</button></div></div></div>':'';
   if(on)setTimeout(()=>$('cnNom').focus(),60);}
 $('cliBtn').onclick=()=>{CLED=null;$('clQ').value='';clNewRender(false);clRender();openM('mClis');};
 $('clQ').addEventListener('input',clRender);
 $('clAdd').onclick=()=>owner('Agregar cliente',()=>{CLED=null;clNewRender(true);clRender();});
 $('clNew').addEventListener('input',e=>{if(e.target.id==='cnTel')telInput(e.target);});
 $('clNew').addEventListener('click',e=>{if(e.target.id==='cnX'){clNewRender(false);return;}if(e.target.id!=='cnOk')return;
-  const nm=$('cnNom').value.trim().replace(/\s+/g,' '),t=cleanTel($('cnTel').value),ns=Math.max(0,Math.round(+$('cnSel').value||0));
+  const nm=$('cnNom').value.trim().replace(/\s+/g,' '),t=cleanTel($('cnTel').value),ns=Math.max(0,Math.round(+$('cnSel').value||0)),cm=cumVal('cn');if(cm===null)return toast('Revise el día y el mes del cumpleaños','err');
   if(!nm&&!t)return toast('Escriba el nombre o el número','err');if(t&&t.length!==10)return toast('El número debe tener 10 dígitos','err');
   if(t&&CLIS[t])return toast('Ese número ya es de '+(CLIS[t].nombre||'otro cliente')+'; búsquelo y edítelo','err');
-  const k=t||'n'+Date.now().toString(36);CLIS[k]={id:k,tel:t,nombre:nm,sellos:ns,canjes:0,visitas:0,gasto:0,primera:Date.now()};saveClis();log('Cliente nuevo',(nm||fmtTel(t))+(ns?' · '+ns+' sellos':''));
+  const k=t||'n'+Date.now().toString(36);CLIS[k]={id:k,tel:t,nombre:nm,sellos:ns,canjes:0,visitas:0,gasto:0,primera:Date.now()};if(cm)CLIS[k].cumple=cm;saveClis();log('Cliente nuevo',(nm||fmtTel(t))+(ns?' · '+ns+' sellos':''));
   clNewRender(false);$('clQ').value='';clRender();toast('Cliente guardado');});
 $('clList').addEventListener('input',e=>{if(e.target.id==='clTel')telInput(e.target);});
 $('clList').addEventListener('click',e=>{const ed=e.target.closest('[data-cle]');if(ed){owner('Editar cliente',()=>{CLED=ed.dataset.cle;clRender();});return;}
   if(e.target.closest('[data-clx]')){CLED=null;clRender();return;}
-  const sv=e.target.closest('[data-cls]');if(sv){let k=sv.dataset.cls,c=CLIS[k];if(!c)return;const ns=Math.max(0,Math.round(+$('clSel').value||0)),t=cleanTel($('clTel').value);
+  const sv=e.target.closest('[data-cls]');if(sv){let k=sv.dataset.cls,c=CLIS[k];if(!c)return;const ns=Math.max(0,Math.round(+$('clSel').value||0)),t=cleanTel($('clTel').value),cm=cumVal('ce');
+    if(cm===null)return toast('Revise el día y el mes del cumpleaños','err');
     if(t&&t.length!==10)return toast('El número debe tener 10 dígitos','err');if(!t&&c.tel)return toast('Para quitar el número escriba otro; el número identifica al cliente','err');
-    if(ns!==c.sellos)log('Ajuste de sellos',(c.nombre||fmtTel(c.tel))+': '+c.sellos+' → '+ns);c.sellos=ns;c.nombre=$('clNom').value.trim();
+    if(ns!==c.sellos)log('Ajuste de sellos',(c.nombre||fmtTel(c.tel))+': '+c.sellos+' → '+ns);c.sellos=ns;c.nombre=$('clNom').value.trim();if(cm)c.cumple=cm;else delete c.cumple;
     if(t&&t!==c.tel){if(c.tel)return toast('Este cliente ya tiene número; para cambiarlo regístrelo de nuevo','err');
       if(CLIS[t]&&!confirm('El número '+fmtTel(t)+' ya es de '+(CLIS[t].nombre||'otro cliente')+'. ¿Unir a los dos en un solo cliente? Se suman sus sellos y visitas.'))return;
       k=cliAttachTel(k,t)||k;}
@@ -2683,7 +2725,7 @@ $('installBtn').onclick=async()=>{if(!INSTALL)return;INSTALL.prompt();const r=aw
 /* ================= ADMIN: usuarios, impresión, bitácora ================= */
 let PE=null,PRT='pct',PRA='bebidas';
 function renderPromos(){$('prList').innerHTML=PROMOS.length?PROMOS.map(p=>{const v=promoVig(p);
-  return '<div class="prl'+(v?'':' pr-off')+'"><div class="nm"><b>'+esc(p.nombre)+'</b>'+(p.sellos?' <span class="pill">🤎 lealtad</span>':p.hito?' <span class="pill">🤎 '+p.hito+'.ª visita</span>':'')+(p.pin?' <span class="pill">🔒 PIN</span>':'')+'<small>'+esc(promoDesc(p))+(p.hasta?' · hasta '+esc(p.hasta.split('-').reverse().join('/')):'')+(p.activa&&!v?' · vencida':'')+'</small></div>'+
+  return '<div class="prl'+(v?'':' pr-off')+'"><div class="nm"><b>'+esc(p.nombre)+'</b>'+(p.sellos?' <span class="pill">🤎 lealtad</span>':p.hito?' <span class="pill">🤎 '+p.hito+'.ª visita</span>':p.cumple?' <span class="pill">🎂 cumpleaños</span>':'')+(p.pin?' <span class="pill">🔒 PIN</span>':'')+'<small>'+esc(promoDesc(p))+(p.hasta?' · hasta '+esc(p.hasta.split('-').reverse().join('/')):'')+(p.activa&&!v?' · vencida':'')+'</small></div>'+
   '<button class="btn b-sm '+(p.activa?'b-ok':'b-line')+'" data-pa="'+p.id+'">'+(p.activa?'Activa':'Pausada')+'</button><button class="x" data-pe="'+p.id+'" style="color:var(--ink2)">Editar</button><button class="x" data-pd="'+p.id+'">Borrar</button></div>';}).join(''):'<p class="muted">Sin promociones.</p>';}
 $('prList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.pa){const p=PROMOS.find(x=>x.id===b.dataset.pa);p.activa=!p.activa;S.set('promos',PROMOS);log('Promoción',p.nombre+(p.activa?' activada':' pausada'));renderPromos();}
@@ -2762,7 +2804,7 @@ function renderAdmin(){
     (p.ask?'<span class="muted">Precio del día</span>':p.sizes?p.sizes.map((s,k)=>'<label style="display:inline-flex;gap:4px;align-items:center;margin-right:6px;font-size:.8rem">'+esc(s.label)+' <input type="number" data-pz="'+p.id+'|'+k+'" value="'+s.price+'"></label>').join(''):'<input type="number" data-pr="'+p.id+'" value="'+p.price+'">')+
     '</td><td><button class="sw'+(p.off?' on':'')+'" data-off="'+p.id+'" aria-label="Agotado"></button></td><td><button class="btn b-line b-sm" data-rc="'+p.id+'">📝'+(p.receta?' ✓':'')+'</button></td><td>'+(p.custom?'<button class="x" data-rm="'+p.id+'">Borrar</button>':'')+'</td></tr>').join('');
   renderAdminExtra();
-  $('cfgMesas').value=CFG.mesas;$('cfgDimo').value=CFG.dimo;$('cfgLate').value=CFG.late;$('cfgPrep').value=PREP();$('cfgLoza').checked=CFG.loza!==false;
+  $('cfgMesas').value=CFG.mesas;$('cfgDimo').value=CFG.dimo;$('cfgLate').value=CFG.late;$('cfgPrep').value=PREP();$('cfgCumd').value=CUMD();$('cfgLoza').checked=CFG.loza!==false;
 }
 $('aCat').addEventListener('change',renderAdmin);$('aQ').addEventListener('input',renderAdmin);
 $('arows').addEventListener('change',e=>{
@@ -2796,7 +2838,7 @@ $('meOk').onclick=()=>{
 $('cfgSave').onclick=()=>{
   const m=Math.max(0,Math.min(20,+$('cfgMesas').value||0));
   const busy=OPEN.filter(o=>o.tipo==='mesa'&&o.mesa>m&&o.items.length);if(busy.length)return toast('Primero cobre o cierre la Mesa '+busy[0].mesa,'err');
-  CFG={mesas:m,dimo:$('cfgDimo').value.replace(/\D/g,'')||CFG.dimo,late:+$('cfgLate').value||10,prep:Math.min(90,Math.max(5,+$('cfgPrep').value||15)),loza:$('cfgLoza').checked,print:CFG.print||'preguntar',comanda:!!CFG.comanda};S.set('cfg2',CFG);toast('Configuración guardada');};
+  CFG={mesas:m,dimo:$('cfgDimo').value.replace(/\D/g,'')||CFG.dimo,late:+$('cfgLate').value||10,cumd:$('cfgCumd').value===''?7:Math.min(31,Math.max(0,Math.round(+$('cfgCumd').value)||0)),prep:Math.min(90,Math.max(5,+$('cfgPrep').value||15)),loza:$('cfgLoza').checked,print:CFG.print||'preguntar',comanda:!!CFG.comanda};S.set('cfg2',CFG);toast('Configuración guardada');};
 $('bkDown').onclick=()=>{autoBackup('manual');toast('Respaldo descargado');};
 $('bkUp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);
   if(!confirm('¿Restaurar este respaldo? Reemplaza los datos actuales de esta tablet.'))return;
@@ -2816,7 +2858,7 @@ $('ajUp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   if(Array.isArray(d.insumos2)){const mine={};(S.get('insumos2',[])||[]).forEach(i=>mine[i.id]=i);
     const L=d.insumos2.map(i=>Object.assign({},i,{stock:mine[i.id]?mine[i.id].stock||0:0}));
     Object.values(mine).forEach(i=>{if(!L.find(x=>x.id===i.id))L.push(i);});S.set('insumos2',L);}
-  if(d.promos){S.set('promos',d.promos);S.set('hitos1',0);}if(d.provs)S.set('provs',d.provs);if(d.cafeUso)S.set('cafeUso',d.cafeUso);if(d.catver)S.set('catver',d.catver);
+  if(d.promos){S.set('promos',d.promos);S.set('hitos1',0);S.set('cumple1',0);}if(d.provs)S.set('provs',d.provs);if(d.cafeUso)S.set('cafeUso',d.cafeUso);if(d.catver)S.set('catver',d.catver);
   log('Importar precios y recetas',f.name);toast('Precios y recetas importados. Recargando…');setTimeout(()=>location.reload(),3000);};r.readAsText(f);};
 $('reseed').onclick=()=>{if(!confirm('¿Volver a cargar productos y precios del menú digital?\nSe conservan sus recetas, los agotados y los productos propios; los precios vuelven a los del menú.'))return;seedCatalog(CAT);renderAdmin();toast('Catálogo actualizado desde el menú');};
 $('wipe').onclick=()=>{if(!confirm('¿Borrar TODO el historial de ventas y cierres? No se puede deshacer.'))return;if(prompt('Escriba BORRAR para confirmar')!=='BORRAR')return;if(SY&&SYST==='ok')syReq('/ventas/'+DEVID,{method:'DELETE'}).then(()=>syPatch('/tablets/'+DEVID,{w:TSV})).catch(()=>{});if(SY)SY.vh={};VENTAS=[];CIERRES=[];VCTR=1;S.set('ventas',[]);S.set('cierres',[]);S.set('vctr',1);log('Borrar historial','ventas y cierres');toast('Historial borrado');};
@@ -2945,6 +2987,7 @@ async function syPullC(){const D=await syReq('/clientes',null,'orderBy=%22u%22&s
     if(B){SYNUM.forEach(f=>L[f]=Math.max(0,cR((L[f]||0)+N[f]-(B[f]||0))));cFields(N,B).forEach(f=>{if(cSame(L[f],B[f])){if(N[f]==null)delete L[f];else L[f]=N[f];}});}
     else{ /* primera vez que se juntan: si nació del mismo registro (respaldo copiado) no se duplica; si no, se suman sus visitas */
       const mismo=C.primera&&C.primera===L.primera;SYNUM.forEach(f=>L[f]=mismo?Math.max(N[f],L[f]||0):cR(N[f]+(L[f]||0)));
+      cFields(N,{}).forEach(f=>{if(L[f]==null&&N[f]!=null)L[f]=N[f];});if(N.cumpleUso)L.cumpleUso=Math.max(+L.cumpleUso||0,N.cumpleUso);
       if(!L.nombre)L.nombre=N.nombre;if(!L.tel)L.tel=N.tel;if(N.selloDia&&(!L.selloDia||N.selloDia>L.selloDia))L.selloDia=N.selloDia;
       L.ultima=Math.max(L.ultima||0,N.ultima||0)||undefined;L.primera=Math.min(L.primera||N.primera,N.primera||L.primera);}
     SY.base[k]=N;if(JSON.stringify(L)!==antes)ch.push(k);});
