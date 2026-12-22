@@ -674,7 +674,11 @@ body.tk-vis #goTicket{display:none!important;}
   <div class="box" style="margin-bottom:14px"><h3>🛎️ Pedidos desde el menú digital</h3><p class="muted" style="font-size:.85rem;margin-bottom:8px">Los clientes piden desde su celular (en su mesa o para recoger) y el pedido llega aquí con sonido. Usted lo acepta y se va a barra. Si tiene dos tablets, cuando una lo acepta desaparece en la otra.</p>
     <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="webOn" style="width:22px;height:22px">Recibir pedidos del menú en esta tablet</label>
     <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin-top:8px"><input type="checkbox" id="webSnd" style="width:22px;height:22px">Sonar al llegar un pedido</label>
-    <p id="webSt" style="margin-top:10px;font-weight:700"></p><button class="btn b-line b-sm" id="webTest" style="margin-top:6px">Mandar pedido de prueba</button></div>
+    <p id="webSt" style="margin-top:10px;font-weight:700"></p><button class="btn b-line b-sm" id="webTest" style="margin-top:6px">Mandar pedido de prueba</button>
+    <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)"><h4 style="font-size:.95rem;margin-bottom:4px">🔐 Conexión protegida</h4><p class="muted" style="font-size:.85rem;margin-bottom:8px">Con esta sesión solo sus tablets pueden leer los pedidos. Se inicia una sola vez en cada tablet; la contraseña no se guarda.</p>
+      <p id="fbSt" style="font-weight:700"></p>
+      <form id="fbForm" style="margin-top:8px" onsubmit="return false"><div class="frm"><label>Correo de las tablets<input id="fbMail" type="email" autocomplete="off" autocapitalize="none" spellcheck="false"></label><label>Contraseña<input id="fbPass" type="password" autocomplete="off"></label></div><button class="btn b-main b-sm" id="fbIn" type="submit" style="margin-top:10px">Iniciar sesión</button></form>
+      <button class="btn b-line b-sm" id="fbOut" style="margin-top:8px" hidden>Cerrar sesión en esta tablet</button></div></div>
   <div class="box" style="margin-bottom:14px"><h3>Horario y cierre de caja</h3><p class="muted" style="font-size:.85rem;margin-bottom:8px">A la hora de cierre el POS avisa que hay que hacer el corte (se puede aplazar). Si la caja de un día sigue abierta al día siguiente, pide cerrarla antes de vender.</p>
     <div class="frm"><label>Abre<input id="hAbre" type="time"></label><label>Cierra<input id="hCierra" type="time"></label><label>Avisar antes del cierre<select id="hAviso"><option value="0">A la hora exacta</option><option value="10">10 min antes</option><option value="15">15 min antes</option><option value="30">30 min antes</option></select></label></div>
     <button class="btn b-main b-sm" id="hOk" style="margin-top:10px">Guardar horario</button></div>
@@ -1393,7 +1397,7 @@ $('cbCli').addEventListener('click',e=>{const pb=e.target.closest('[data-pick]')
   if(Object.values(CBU).includes(l.id))return toast('Ya se aplicó la bebida gratis de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 Bebida gratis aplicada: '+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v36',APPDATE='22/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='v37',APPDATE='22/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['total','Al total'],['prod','A un producto'],['cortesia','Cortesía (100%)']];
 const DESC_WHY=['Familiar','Amigo(a)','Cliente frecuente','Compensación'];
@@ -2790,7 +2794,8 @@ const FB='https://aromaacafe-default-rtdb.firebaseio.com/aroma';
 /* Firebase Realtime Database (REST): mensajes en /aroma/msgs (claves push en orden de tiempo) y agotados en /aroma/agotados */
 const PUSHC='-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
 function pushKeyAt(ms){let k='';ms=Math.max(0,Math.floor(ms));for(let i=0;i<8;i++){k=PUSHC.charAt(ms%64)+k;ms=Math.floor(ms/64);}return k;}
-function fbMsgsUrl(from){return FB+'/msgs.json?orderBy=%22%24key%22&startAt=%22'+encodeURIComponent(from)+'%22';}
+function fbMsgsUrl(from){return FB+'/msgs.json?'+fbRange(from);}
+const fbRange=from=>'orderBy=%22%24key%22&startAt=%22'+encodeURIComponent(from)+'%22';
 function fbPost(obj,keep){try{return fetch(FB+'/msgs.json',{method:'POST',keepalive:!!keep,body:JSON.stringify({m:JSON.stringify(obj),t:{'.sv':'timestamp'}})}).then(r=>r.ok).catch(()=>false);}catch(e){return Promise.resolve(false);}}
 /* convierte cada mensaje de Firebase al formato que ya entienden los manejadores: {event,id,time,message} */
 function fbEach(data,base,cb){if(!data||typeof data!=='object')return;if(base){cb(base,data);return;}Object.keys(data).sort().forEach(k=>cb(k,data[k]));}
@@ -2798,6 +2803,56 @@ function fbStream(url,onMsg){const es=new EventSource(url);
   const h=e=>{let d;try{d=JSON.parse(e.data);}catch(x){return;}if(!d||d.data==null)return;const parts=String(d.path||'/').split('/').filter(Boolean);
     if(parts.length>1)return;fbEach(d.data,parts[0]||'',(k,v)=>{if(v&&typeof v.m==='string')onMsg({event:'message',id:k,time:(+v.t||0)/1000,message:v.m});});};
   es.addEventListener('put',h);es.addEventListener('patch',h);return es;}
+/* ---------- base protegida (FB2) ----------
+   Reglas: cualquiera puede crear un pedido en /aroma/pedidos, pero solo el usuario de las tablets (FBUID) los lee;
+   el cliente solo lee /aroma/estados/<su folio>. Mientras se hace el cambio, el POS escucha y avisa en las dos bases.
+   La sesión se guarda fuera de las claves pos_ para que no viaje en los respaldos. */
+const FB2='https://aroma-a-cafe-42be9-default-rtdb.firebaseio.com/aroma',FBKEY='AIzaSyDJa5ELL1hYeAKmVk370n-AtyFgqZ9ZsPU',FBUID='vS6QNuWiwRQq4YZVgpOFWypq6KP2';
+let FBA=null;try{FBA=JSON.parse(localStorage.getItem('aroma_fbauth')||'null');}catch(e){}
+let FBT='',FBTX=0,FBTP=null,FB2ST=FBA?'conn':'out',WES2=null,WES2T=null;
+function fbSave(a){FBA=a;try{if(a)localStorage.setItem('aroma_fbauth',JSON.stringify(a));else localStorage.removeItem('aroma_fbauth');}catch(e){}}
+/* regresa un permiso vigente, o '' si no hay sesión o no hay internet */
+function fbTok(){if(!FBA)return Promise.resolve('');if(FBT&&Date.now()<FBTX-300e3)return Promise.resolve(FBT);if(FBTP)return FBTP;const me=FBA;
+  return FBTP=fetch('https://securetoken.googleapis.com/v1/token?key='+FBKEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(me.rt)})
+    .then(r=>r.json().then(j=>{if(FBA!==me)return '';
+      if(r.ok&&j.id_token){FBT=j.id_token;FBTX=Date.now()+(+j.expires_in||3600)*1000;if(j.refresh_token&&j.refresh_token!==me.rt)fbSave(Object.assign({},me,{rt:j.refresh_token}));return FBT;}
+      if(/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/.test(j.error&&j.error.message||'')){fbOut();toast('La sesión de pedidos se cerró: inicie sesión de nuevo en Admin','err');}
+      return '';})).catch(()=>'').then(t=>{FBTP=null;return t;});}
+function fbOut(){fbSave(null);FBT='';FBTX=0;FB2ST='out';web2Close();renderWebAdmin();}
+async function fbLogin(mail,pass){let r,j;
+  try{r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FBKEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:mail,password:pass,returnSecureToken:true})});j=await r.json();}catch(e){return 'Sin conexión: revise el internet e intente de nuevo';}
+  if(!r.ok){const m=j.error&&j.error.message||'';return /INVALID|NOT_FOUND|MISSING/.test(m)?'Correo o contraseña incorrectos':/TOO_MANY/.test(m)?'Demasiados intentos: espere unos minutos':/DISABLED|NOT_ALLOWED/.test(m)?'Ese acceso está desactivado en Firebase':'No se pudo iniciar sesión ('+m+')';}
+  if(j.localId!==FBUID)return 'Ese usuario no es el de las tablets de Aroma';
+  fbSave({rt:j.refreshToken,mail});FBT=j.idToken;FBTX=Date.now()+(+j.expiresIn||3600)*1000;
+  if(AGTS){S.set('agotPend',true);agotPub();}
+  web2Connect();webFlush();return '';}
+/* petición con la sesión de las tablets */
+function fb2(path,opt,q){return fbTok().then(t=>t?fetch(FB2+path+'.json?'+(q?q+'&':'')+'auth='+encodeURIComponent(t),Object.assign({cache:'no-store'},opt)):Promise.reject(new Error(FBA?'sin permiso vigente':'sin sesión')));}
+const fbBody=obj=>JSON.stringify({m:JSON.stringify(obj),t:{'.sv':'timestamp'}});
+function web2Close(){clearTimeout(WES2T);if(WES2){try{WES2.close();}catch(e){}WES2=null;}}
+function web2From(){const l=S.get('fblast2',''),min=pushKeyAt(Date.now()-12*3600e3);return l&&l>min?l:min;}
+function web2Msg(d){if(d.id&&d.id>S.get('fblast2',''))S.set('fblast2',d.id);webHandle(d);}
+let WES2N=0;
+function web2Connect(){web2Close();if(!FBA){FB2ST='out';renderWebAdmin();return;}if(!WEB.on)return;const n=++WES2N;FB2ST='conn';renderWebAdmin();
+  const again=ms=>{clearTimeout(WES2T);WES2T=setTimeout(web2Connect,ms);};
+  fbTok().then(t=>{if(n!==WES2N||!FBA||!WEB.on)return;if(!t){FB2ST='err';renderWebAdmin();again(15000);return;}
+    if(!('EventSource' in window)){web2Poll();again(60000);return;}
+    const es=WES2=fbStream(FB2+'/pedidos.json?'+fbRange(web2From())+'&auth='+encodeURIComponent(t),web2Msg);
+    es.onopen=()=>{FB2ST='ok';renderWebAdmin();};
+    es.onerror=()=>{if(WES2!==es)return;FB2ST='err';renderWebAdmin();if(es.readyState===2)again(10000);};
+    const cut=()=>{if(WES2===es){FBT='';again(500);}};es.addEventListener('auth_revoked',cut);es.addEventListener('cancel',()=>{if(WES2===es){es.close();FB2ST='err';renderWebAdmin();again(30000);}});
+    again(Math.max(60000,FBTX-Date.now()-240e3)); /* el permiso dura 1 h: se renueva antes */
+  });}
+function web2Poll(){if(!FBA||!WEB.on)return;fb2('/pedidos',null,fbRange(web2From())).then(r=>r.ok?r.json():Promise.reject(new Error('error '+r.status))).then(d=>{if(FB2ST!=='ok'){FB2ST='poll';renderWebAdmin();}fbEach(d,'',(k,v)=>{if(v&&typeof v.m==='string')web2Msg({event:'message',id:k,time:(+v.t||0)/1000,message:v.m});});}).catch(()=>{});}
+/* los pedidos con más de 24 h se borran de la base protegida */
+const OIDOK=/^[A-Z0-9-]{4,20}$/;
+function web2Clean(){if(!FBA)return;fb2('/pedidos',null,'orderBy=%22%24key%22&limitToFirst=300&endAt=%22'+encodeURIComponent(pushKeyAt(Date.now()-24*3600e3))+'%22').then(r=>r.ok?r.json():null).then(d=>{const up={};
+    fbEach(d,'',(k,v)=>{up['pedidos/'+k]=null;try{const m=JSON.parse(v.m);if(OIDOK.test(m.oid))up['estados/'+m.oid]=null;}catch(e){}});
+    if(Object.keys(up).length)return fb2('',{method:'PATCH',body:JSON.stringify(up)});}).catch(()=>{});}
+setTimeout(web2Clean,20000);setInterval(web2Clean,6*3600e3);
+/* estado del pedido en la base protegida: el cliente lee su folio y la otra tablet recibe el mensaje */
+function web2St(m){if(!OIDOK.test(m.oid))return Promise.resolve(true);
+  return fb2('/estados/'+m.oid,{method:'PUT',body:JSON.stringify({st:m.st,t:{'.sv':'timestamp'}})}).then(r=>r.ok?fb2('/pedidos',{method:'POST',body:fbBody({app:'aroma',dev:DEVID,t:'st',oid:m.oid,st:m.st})}):r).then(r=>r.ok).catch(()=>false);}
 let WEB=S.get('webcfg',{on:true,sound:true});let WEBQ=S.get('webq',[]);let WEBSEEN=S.get('webseen',[]);
 let DEVID=S.get('devid','');if(!DEVID){DEVID='t'+uid();S.set('devid',DEVID);}
 const saveWebQ=()=>S.set('webq',WEBQ),saveSeen=()=>S.set('webseen',WEBSEEN.slice(-500));
@@ -2810,7 +2865,7 @@ function webHandle(ev){if(!ev||ev.event&&ev.event!=='message')return;let m;try{m
   if(m.t==='ord'){if(WEBSEEN.includes(m.oid)||WEBQ.some(x=>x.oid===m.oid))return;const ts=m.ts||(ev.time||0)*1000;if(Date.now()-ts>12*3600e3)return;
     WEBQ.push(Object.assign({rx:Date.now()},m));saveWebQ();webAlert(m);renderWebChip();if($('mWeb').classList.contains('on'))renderWeb();}
   else if(m.t==='st'&&m.dev!==DEVID&&(m.st==='ok'||m.st==='rech')){const k=WEBQ.findIndex(x=>x.oid===m.oid);if(k<0)return;const x=WEBQ[k];WEBQ.splice(k,1);saveWebQ();if(!WEBSEEN.includes(m.oid)){WEBSEEN.push(m.oid);saveSeen();}renderWebChip();if($('mWeb').classList.contains('on'))renderWeb();toast('Pedido de '+(x.nombre||'cliente')+(m.st==='rech'?' rechazado':' aceptado')+' en la otra tablet');}}
-function webConnect(){if(WES){try{WES.close();}catch(e){}WES=null;}if(!WEB.on){WEBST='off';renderWebChip();renderWebAdmin();return;}
+function webConnect(){web2Connect();if(!WEB.on)web2Close();if(WES){try{WES.close();}catch(e){}WES=null;}if(!WEB.on){WEBST='off';renderWebChip();renderWebAdmin();return;}
   if(!('EventSource' in window)){WEBST='poll';webPoll();return;}
   WEBST='conn';
   try{WES=fbStream(fbMsgsUrl(webFrom()),d=>{webSeenKey(d.id);webHandle(d);});}catch(e){WEBST='err';renderWebAdmin();return;}
@@ -2833,10 +2888,14 @@ let AGERR='';
 function agotPub(){AGST='send';agotStR();
   const st={app:'aroma',t:'agot',dev:DEVID,ids:agotIds(),ts:AGTS};
   const done=ok=>{AGST=ok?'':'err';if(ok){AGERR='';S.set('agotPend',false);S.set('agotPubAt',Date.now());}agotStR();return ok;};
-  try{return fetch(FB+'/agotados.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(new Error('error '+r.status))).then(cur=>{
-      if(cur&&+cur.ts>AGTS){agotApply(cur);return true;}  /* en Firebase hay una lista más nueva (de la otra tablet): se toma esa */
-      return fetch(FB+'/agotados.json',{method:'PUT',body:JSON.stringify(st)}).then(r=>{if(!r.ok)AGERR='error '+r.status;else fbPost(st);return r.ok;});})
-    .catch(e=>{AGERR=(e&&e.message)||'sin respuesta';return false;}).then(done);}catch(e){AGERR=e.message;return Promise.resolve(done(false));}}
+  /* se publica en la base anterior y, con sesión iniciada, también en la protegida */
+  const put=(get,set,post)=>get().then(r=>r.ok?r.json():Promise.reject(new Error('error '+r.status))).then(cur=>{
+      if(cur&&+cur.ts>AGTS){agotApply(cur);return 'new';}  /* en Firebase hay una lista más nueva (de la otra tablet): se toma esa */
+      return set({method:'PUT',body:JSON.stringify(st)}).then(r=>{if(!r.ok)throw new Error('error '+r.status);post();return true;});});
+  const L=[put(()=>fetch(FB+'/agotados.json',{cache:'no-store'}),o=>fetch(FB+'/agotados.json',o),()=>fbPost(st))];
+  if(FBA)L.push(put(()=>fb2('/agotados'),o=>fb2('/agotados',o),()=>fb2('/pedidos',{method:'POST',body:fbBody(st)}).catch(()=>{})));
+  return Promise.all(L).then(v=>{if(!v.includes('new')||!FBA)return true;S.set('agotPend',true);setTimeout(agotPub,1000);return 'again';})
+    .catch(e=>{AGERR=(e&&e.message)||'sin respuesta';return false;}).then(ok=>{if(ok==='again'){AGST='';agotStR();return true;}return done(ok);});}
 let AGTMR=null;
 function agotChanged(){AGTS=Date.now();S.set('agotTs',AGTS);S.set('agotPend',true);renderAgotChip();clearTimeout(AGTMR);AGTMR=setTimeout(()=>agotPub().then(ok=>{if(!ok){toast('No se pudo avisar al menú digital ('+(AGERR||'sin conexión')+'). Se reintenta solo.','err');}}),1500);}
 function agotApply(m){if(!m||!(+m.ts>AGTS))return;const on=new Set(Array.isArray(m.ids)?m.ids:[]),ch=[];
@@ -2858,7 +2917,8 @@ renderAgotChip();
 /* primera vez con esta versión: si ya había agotados marcados, se publican */
 if(!AGTS&&agotIds().length){AGTS=Date.now();S.set('agotTs',AGTS);S.set('agotPend',true);}
 /* al abrir: tomar la lista guardada en Firebase si es más nueva que la de esta tablet */
-setTimeout(()=>{fetch(FB+'/agotados.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(cur=>{if(cur)agotApply(cur);}).catch(()=>{});},3000);
+setTimeout(()=>{fetch(FB+'/agotados.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(cur=>{if(cur)agotApply(cur);}).catch(()=>{});
+  fetch(FB2+'/agotados.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(cur=>{if(cur)agotApply(cur);}).catch(()=>{});},3000);
 setTimeout(function agotKeep(){if(S.get('agotPend',false))agotPub();setTimeout(agotKeep,60e3);},8000);
 
 let ACTX=null;
@@ -2906,10 +2966,12 @@ let WEBDONE=S.get('webdone',[]);
 function webSend(oid,st){WOUT.push({oid,st,at:Date.now()});S.set('webout',WOUT);webFlush();}
 async function webFlush(){if(WOBUSY)return;WOBUSY=true;clearTimeout(WOT);let bad=false;
   WOUT=WOUT.filter(m=>Date.now()-m.at<6*3600e3);
-  while(WOUT.length){const m=WOUT[0];const ok=await Promise.race([webPub({t:'st',oid:m.oid,st:m.st}),new Promise(r=>setTimeout(()=>r(false),12000))]);
-    if(!ok){bad=true;if(!m.warn){m.warn=1;toast('Sin conexión: el aviso al cliente se reintenta solo','err');}break;}
-    WOUT.shift();S.set('webout',WOUT);}
-  S.set('webout',WOUT);WOBUSY=false;if(bad)WOT=setTimeout(webFlush,10000);}
+  /* cada base por separado (a = anterior, b = protegida): si una falla, la otra no espera */
+  const lim=p=>Promise.race([p,new Promise(r=>setTimeout(()=>r(false),12000))]);
+  const run=async(k,fn)=>{for(const m of WOUT.slice()){if(m[k])continue;if(!await lim(fn(m))){bad=true;if(!m.warn){m.warn=1;toast('Sin conexión: el aviso al cliente se reintenta solo','err');}return;}m[k]=1;S.set('webout',WOUT);}};
+  await Promise.all([run('a',m=>webPub({t:'st',oid:m.oid,st:m.st})),FBA?run('b',web2St):null]);
+  const sinB=!FBA;WOUT=WOUT.filter(m=>!(m.a&&(m.b||sinB)));const mas=!bad&&WOUT.length;
+  S.set('webout',WOUT);WOBUSY=false;if(bad)WOT=setTimeout(webFlush,10000);else if(mas)webFlush();}
 function barFind(id){return OPEN.find(x=>x.id===id)||WPAG.find(x=>x.id===id);}
 /* en partes iguales la cuenta abierta ya muestra el producto: lo cobrado aparece hasta que se cierra */
 function wpagVis(){return WPAG.filter(e=>!(e.igual&&OPEN.some(o=>o.id===e.src)));}
@@ -2926,13 +2988,21 @@ function webReady(){let n=0;const all=new Map();
   Object.keys(by).forEach(id=>{if(WEBDONE.includes(id)||!by[id].every(i=>i.estado==='listo'))return;WEBDONE.push(id);webSend(id,'listo');n++;});
   WEBDONE=WEBDONE.slice(-300);S.set('webdone',WEBDONE);
   WPAG=WPAG.filter(e=>Date.now()-e.pagado<3*3600e3&&e.items.some(i=>!WEBDONE.includes(i.web)));return n;}
-function renderWebAdmin(){const st=document.getElementById('webSt');if(!st)return;$('webOn').checked=!!WEB.on;$('webSnd').checked=!!WEB.sound;
+function renderWebAdmin(){const st=document.getElementById('webSt');if(!st)return;fbStR();$('webOn').checked=!!WEB.on;$('webSnd').checked=!!WEB.sound;
   st.textContent=!WEB.on?'⏸️ Apagado en esta tablet':WEBST==='ok'?'🟢 Conectado: recibiendo pedidos':WEBST==='conn'?'⏳ Conectando…':WEBST==='poll'?'🟡 Revisando cada minuto':WEBST==='offline'?'🔴 Sin internet: los pedidos llegarán al reconectar (se guardan 12 horas)':'🔴 Sin conexión con el servidor de pedidos; reintentando…';}
+function fbStR(){const e=$('fbSt');if(!e)return;const on=!!FBA;$('fbForm').hidden=on;$('fbOut').hidden=!on;
+  e.textContent=!on?'⚠️ Falta iniciar sesión en esta tablet':!WEB.on?'✓ Sesión iniciada (pedidos apagados en esta tablet)':FB2ST==='ok'||FB2ST==='poll'?'🟢 Sesión iniciada y conectada':FB2ST==='conn'?'⏳ Sesión iniciada, conectando…':'🔴 Sesión iniciada, pero sin conexión; reintentando…';}
+$('fbForm').onsubmit=async e=>{e.preventDefault();const m=$('fbMail').value.trim(),p=$('fbPass').value;if(!m||!p){toast('Escriba el correo y la contraseña','err');return;}
+  const b=$('fbIn');b.disabled=true;b.textContent='Conectando…';const er=await fbLogin(m,p);b.disabled=false;b.textContent='Iniciar sesión';$('fbPass').value='';
+  if(er){toast(er,'err');return;}log('Conexión protegida','sesión iniciada');toast('✓ Sesión iniciada en esta tablet');renderWebAdmin();};
+$('fbOut').onclick=()=>{if(!confirm('¿Cerrar la sesión de pedidos en esta tablet? Necesitará el correo y la contraseña para volver a conectarla.'))return;fbOut();log('Conexión protegida','sesión cerrada');};
 $('webOn').onchange=()=>{WEB.on=$('webOn').checked;S.set('webcfg',WEB);log('Pedidos del menú',WEB.on?'activados':'desactivados');webConnect();renderWebAdmin();};
 $('webSnd').onchange=()=>{WEB.sound=$('webSnd').checked;S.set('webcfg',WEB);if(WEB.sound)beep();};
-$('webTest').onclick=()=>{webPub({t:'ord',oid:'PRUEBA-'+String(Date.now()).slice(-4),ts:Date.now(),mesa:1,nombre:'Prueba',pago:'mostrador',test:true,items:[{pid:'latte',qty:1,milk:'Deslactosada',temp:'Extra caliente'}]}).then(ok=>toast(ok?'Prueba enviada: debe llegar en unos segundos':'No se pudo enviar: revise el internet',ok?'':'err'));};
+$('webTest').onclick=()=>{const T={app:'aroma',dev:DEVID,t:'ord',oid:'PRUEBA-'+String(Date.now()).slice(-4),ts:Date.now(),mesa:1,nombre:'Prueba',pago:'mostrador',test:true,items:[{pid:'latte',qty:1,milk:'Deslactosada',temp:'Extra caliente'}]};
+  /* con sesión iniciada la prueba viaja por la base protegida, igual que la mandaría un cliente */
+  (FBA?fetch(FB2+'/pedidos.json',{method:'POST',body:fbBody(T)}).then(r=>r.ok).catch(()=>false):fbPost(T)).then(ok=>toast(ok?'Prueba enviada: debe llegar en unos segundos':'No se pudo enviar: revise el internet',ok?'':'err'));};
 window.addEventListener('online',()=>{webConnect();webFlush();});
-setInterval(()=>{if(WEBQ.length&&WEB.on&&!document.querySelector('#mWeb.on'))beep();if(WEB.on&&WEBST!=='ok')webPoll();},60000);
+setInterval(()=>{if(WEBQ.length&&WEB.on&&!document.querySelector('#mWeb.on'))beep();if(WEB.on&&WEBST!=='ok')webPoll();if(WEB.on&&FBA&&FB2ST!=='ok')web2Poll();},60000);
 /* cuentas vacías de días anteriores no deben contar tiempo */
 (function(){const n=OPEN.length;OPEN=OPEN.filter(o=>o.items.length||Date.now()-o.creado<3*3600e3);OPEN.forEach(o=>{if(!o.items.length)o.creado=Date.now();});if(OPEN.length!==n||n)saveOpen();})();
 renderWebChip();webConnect();webReady();saveOpen();webFlush();
