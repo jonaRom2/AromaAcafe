@@ -595,7 +595,7 @@ const isOff=id=>AGOT.has(id);
 const flavOff=f=>!!(FLAV[f]&&isOff(FLAV[f]));
 function prodOff(p){return isOff(p.id)||!!(p.needs&&p.needs.some(isOff))||!!(p.flavors&&p.flavors.every(flavOff));}
 const lineOff=l=>isOff(l.pid)||!!(l.flavor&&flavOff(l.flavor));
-const MENU_VER='v9 · 22/12/2026';let agotAt=0,agotSt='…',agotNet='';
+const MENU_VER='v10 · 22/12/2026';let agotAt=0,agotSt='…',agotNet='';
 function mverR(){const e=document.getElementById('mver');if(e)e.textContent='Menú '+MENU_VER+' · '+agotSt;}
 let agotES=null;
 function loadAgot(){agotAt=Date.now();
@@ -994,13 +994,16 @@ function sendOrder(){
   document.getElementById('sentBox').scrollIntoView({block:'center',behavior:'smooth'});
 }
 function newOid(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let x='W';for(let i=0;i<5;i++)x+=a[Math.floor(Math.random()*a.length)];return x;}
-function webOrder(notes){return {app:'aroma',t:'ord',v:1,oid:newOid(),ts:Date.now(),mesa:ORD.where==='mesa'?+ORD.mesa:0,nombre:ORD.name,cuando:ORD.where==='mesa'?'':whenText(),pago:ORD.pay,nota:notes,total:cartTotal(),
+/* momento en que pasa por su pedido (0 = lo antes posible): el POS lo programa y avisa antes */
+function whenMs(){if(ORD.where==='mesa'||ORD.when==='asap')return 0;const now=Math.floor(Date.now()/60000)*60000;if(ORD.when==='30'||ORD.when==='60')return now+ORD.when*60000;
+  const w=whenText(),t=w.match(/(\d{1,2}):(\d{2}) (am|pm)/);if(!t)return 0;return now+((+t[1]%12+(t[3]==='pm'?12:0))*60+(+t[2])-mxNow()+(/Mañana/.test(w)?1440:0))*60000;}
+function webOrder(notes){return {app:'aroma',t:'ord',v:1,oid:newOid(),ts:Date.now(),mesa:ORD.where==='mesa'?+ORD.mesa:0,nombre:ORD.name,cuando:ORD.where==='mesa'?'':whenText(),para:whenMs(),pago:ORD.pay,nota:notes,total:cartTotal(),
   items:cart.map(i=>({pid:i.pid,name:i.name,detail:i.detail,price:i.price,qty:i.qty,si:i.si||0,milk:i.milk||'',flavor:i.flavor||'',temp:i.temp||'',decaf:!!i.decaf}))};}
 function postOrder(o,keep){return fbPost(o,keep);}
 function clearCart(){cart=[];save();try{sessionStorage.removeItem('aroma_notes');}catch(e){}updateCartUI();}
 /* pedidos enviados en las últimas 6 h: {o: pedido, st: sent|ok|listo|rech, k: clave en Firebase, at: hora del último estado, seen: ya se le avisó} */
 function webs(){let a=null;try{a=JSON.parse(localStorage.getItem('aroma_webs')||'null');if(!a){const w=JSON.parse(localStorage.getItem('aroma_web')||'null');a=w?[w]:[];}}catch(e){}
-  return (Array.isArray(a)?a:[]).filter(w=>w&&w.o&&Date.now()-w.o.ts<6*3600e3);}
+  return (Array.isArray(a)?a:[]).filter(w=>w&&w.o&&(Date.now()-w.o.ts<6*3600e3||w.o.para&&Date.now()<w.o.para+3*3600e3));}
 function putWebs(a){try{localStorage.setItem('aroma_webs',JSON.stringify(a.slice(-8)));localStorage.removeItem('aroma_web');}catch(e){}}
 function setWeb(oid,f){const a=webs(),w=a.find(x=>x.o.oid===oid);if(w){Object.assign(w,f);putWebs(a);}}
 function saveWeb(o,k){putWebs(webs().concat({o,st:'sent',k:typeof k==='string'?k:''}));watchWeb();}
@@ -1028,7 +1031,7 @@ function renderStatus(){currentView='estado';const w=lastWeb();
     '<div class="stc"><b>Folio '+esc(o.oid)+'</b> · '+(o.mesa?'🪑 Mesa '+o.mesa:'🏪 Para recoger')+' · '+esc(o.nombre)+
       '<ul>'+o.items.map(i=>'<li>'+i.qty+' × '+esc(i.name)+(i.detail?' <span style="color:var(--muted)">('+esc(i.detail)+')</span>':'')+'</li>').join('')+'</ul>'+
       '<p style="margin-top:8px;font-weight:800">Total: '+money(o.total)+'</p>'+
-      (st==='rech'?'':'<ul class="tl">'+li(1,'Pedido enviado')+li(2,'La barra lo recibió y lo está preparando')+li(3,'¡Listo!')+'</ul>')+
+      (st==='rech'?'':'<ul class="tl">'+li(1,'Pedido enviado')+li(2,o.para?'La barra lo recibió y lo tendrá a la hora que eligió':'La barra lo recibió y lo está preparando')+li(3,'¡Listo!')+'</ul>')+
       (step<3&&st!=='rech'?'<p class="tip" style="margin-top:10px;color:var(--muted)">No cierre esta página: aquí le avisamos cuando esté listo. Si la cierra, vuelva a abrir el menú y verá cómo va.</p>'+notiHtml():'')+'</div>'+
     webs().slice(0,-1).filter(x=>x.st==='sent'||x.st==='ok').map(x=>'<p class="tip" style="margin-top:10px;color:var(--muted)">🧾 También tiene en preparación el folio <b>'+esc(x.o.oid)+'</b>.</p>').join('')+
     '<p style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-main" href="#/">Pedir algo más</a><a class="btn btn-line" href="https://wa.me/'+WA+'" target="_blank" rel="noopener">💬 Escribirnos</a></p></div>';
