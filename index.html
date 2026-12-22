@@ -552,7 +552,7 @@ const FB='https://aromaacafe-default-rtdb.firebaseio.com/aroma';
 const PUSHC='-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
 function pushKeyAt(ms){let k='';ms=Math.max(0,Math.floor(ms));for(let i=0;i<8;i++){k=PUSHC.charAt(ms%64)+k;ms=Math.floor(ms/64);}return k;}
 function fbMsgsUrl(from){return FB+'/msgs.json?orderBy=%22%24key%22&startAt=%22'+encodeURIComponent(from)+'%22';}
-function fbPost(obj,keep){try{return fetch(FB+'/msgs.json',{method:'POST',keepalive:!!keep,body:JSON.stringify({m:JSON.stringify(obj),t:{'.sv':'timestamp'}})}).then(r=>r.ok).catch(()=>false);}catch(e){return Promise.resolve(false);}}
+function fbPost(obj,keep){try{return fetch(FB+'/msgs.json',{method:'POST',keepalive:!!keep,body:JSON.stringify({m:JSON.stringify(obj),t:{'.sv':'timestamp'}})}).then(r=>r.ok?r.json().then(j=>j&&j.name||true,()=>true):false).catch(()=>false);}catch(e){return Promise.resolve(false);}} /* regresa la clave del mensaje, o false */
 /* convierte cada mensaje de Firebase al formato que ya entienden los manejadores: {event,id,time,message} */
 function fbEach(data,base,cb){if(!data||typeof data!=='object')return;if(base){cb(base,data);return;}Object.keys(data).sort().forEach(k=>cb(k,data[k]));}
 function fbStream(url,onMsg){const es=new EventSource(url);
@@ -604,7 +604,7 @@ const isOff=id=>AGOT.has(id);
 const flavOff=f=>!!(FLAV[f]&&isOff(FLAV[f]));
 function prodOff(p){return isOff(p.id)||!!(p.needs&&p.needs.some(isOff))||!!(p.flavors&&p.flavors.every(flavOff));}
 const lineOff=l=>isOff(l.pid)||!!(l.flavor&&flavOff(l.flavor));
-const MENU_VER='v7 · 20/12/2026';let agotAt=0,agotSt='…',agotNet='';
+const MENU_VER='v8 · 22/12/2026';let agotAt=0,agotSt='…',agotNet='';
 function mverR(){const e=document.getElementById('mver');if(e)e.textContent='Menú '+MENU_VER+' · '+agotSt;}
 let agotES=null;
 function loadAgot(){agotAt=Date.now();
@@ -989,15 +989,15 @@ function sendOrder(){
   if(!ORD.name){nm.classList.add('bad');document.getElementById('nameErr').classList.add('show');document.getElementById('sendErr').classList.add('show');nm.scrollIntoView({block:'center'});nm.focus({preventScroll:true});return;}
   if(ORD.where!=='mesa'&&ORD.when==='otra'&&!ORD.slot){document.getElementById('slotErr').classList.add('show');document.getElementById('slotWrap').scrollIntoView({block:'center'});return;}
   const t=document.getElementById('notes');const notes=t?t.value.trim():'';
-  const ord=webOrder(notes);
+  const ord=webOrder(notes);audioOn();
   if(ORD.where==='mesa'){
     const b=document.getElementById('sendBtn');b.disabled=true;b.textContent='Enviando…';
     postOrder(ord).then(ok=>{
-      if(ok){saveWeb(ord);clearCart();location.hash='#/estado';return;}
+      if(ok){saveWeb(ord,ok);clearCart();location.hash='#/estado';return;}
       b.disabled=false;b.textContent='☕ Enviar mi pedido a barra';
       document.getElementById('sentBox').innerHTML='<div class="sent" style="border-color:var(--red)"><h3>No se pudo enviar 😕</h3><p>Revise su internet e intente de nuevo, o mándelo por WhatsApp.</p><div class="row2"><button class="btn btn-main" type="button" onclick="sendOrder()">Intentar de nuevo</button><a class="btn btn-wa" href="'+waLink(ord)+'" target="_blank" rel="noopener">💬 Mandar por WhatsApp</a></div></div>';});
     return;}
-  postOrder(ord,true);saveWeb(ord);
+  saveWeb(ord);postOrder(ord,true).then(k=>{if(typeof k==='string')setWeb(ord.oid,{k});});
   window.open(waLink(ord),'_blank');
   document.getElementById('sentBox').innerHTML='<div class="sent"><h3>📲 Se abrió WhatsApp con su pedido</h3><p>Presione <b>Enviar ➤</b> en WhatsApp. Su pedido también llegó a nuestra barra con el folio <b>'+ord.oid+'</b>.</p><div class="row2"><button class="btn btn-wa" type="button" onclick="clearCart();location.hash=\'#/estado\'">✓ Ya lo envié</button><a class="btn btn-line" href="'+waLink(ord)+'" target="_blank" rel="noopener">Abrir WhatsApp otra vez</a></div></div>';
   document.getElementById('sentBox').scrollIntoView({block:'center',behavior:'smooth'});
@@ -1007,8 +1007,13 @@ function webOrder(notes){return {app:'aroma',t:'ord',v:1,oid:newOid(),ts:Date.no
   items:cart.map(i=>({pid:i.pid,name:i.name,detail:i.detail,price:i.price,qty:i.qty,si:i.si||0,milk:i.milk||'',flavor:i.flavor||'',temp:i.temp||'',decaf:!!i.decaf}))};}
 function postOrder(o,keep){return fbPost(o,keep);}
 function clearCart(){cart=[];save();try{sessionStorage.removeItem('aroma_notes');}catch(e){}updateCartUI();}
-function saveWeb(o){try{localStorage.setItem('aroma_web',JSON.stringify({o,st:'sent'}));}catch(e){}}
-function lastWeb(){try{const w=JSON.parse(localStorage.getItem('aroma_web')||'null');return w&&Date.now()-w.o.ts<6*3600e3?w:null;}catch(e){return null;}}
+/* pedidos enviados en las últimas 6 h: {o: pedido, st: sent|ok|listo|rech, k: clave en Firebase, at: hora del último estado, seen: ya se le avisó} */
+function webs(){let a=null;try{a=JSON.parse(localStorage.getItem('aroma_webs')||'null');if(!a){const w=JSON.parse(localStorage.getItem('aroma_web')||'null');a=w?[w]:[];}}catch(e){}
+  return (Array.isArray(a)?a:[]).filter(w=>w&&w.o&&Date.now()-w.o.ts<6*3600e3);}
+function putWebs(a){try{localStorage.setItem('aroma_webs',JSON.stringify(a.slice(-8)));localStorage.removeItem('aroma_web');}catch(e){}}
+function setWeb(oid,f){const a=webs(),w=a.find(x=>x.o.oid===oid);if(w){Object.assign(w,f);putWebs(a);}}
+function saveWeb(o,k){putWebs(webs().concat({o,st:'sent',k:typeof k==='string'?k:''}));watchWeb();}
+function lastWeb(){const a=webs();return a[a.length-1]||null;}
 function waLink(o){let msg='¡Hola Aroma a Café! Me gustaría hacer un pedido 😊\n\n';
   msg+='🧾 *Folio:* '+o.oid+'\n';
   msg+='👤 *Nombre:* '+ORD.name+'\n';
@@ -1020,7 +1025,7 @@ function waLink(o){let msg='¡Hola Aroma a Café! Me gustaría hacer un pedido �
   return 'https://wa.me/'+WA+'?text='+encodeURIComponent(msg);
 }
 /* ---------- estado del pedido enviado ---------- */
-let ESS=null;
+let ESS=null,ESSF='';
 function renderStatus(){currentView='estado';const w=lastWeb();
   if(!w){app.innerHTML='<div class="view stw"><div class="empty"><div class="ic">🧾</div><h2>No hay pedidos recientes</h2><a class="btn btn-main" href="#/">Ver el menú</a></div></div>';return;}
   const o=w.o,st=w.st;const step=st==='listo'?3:st==='ok'?2:1;
@@ -1033,17 +1038,58 @@ function renderStatus(){currentView='estado';const w=lastWeb();
       '<ul>'+o.items.map(i=>'<li>'+i.qty+' × '+esc(i.name)+(i.detail?' <span style="color:var(--muted)">('+esc(i.detail)+')</span>':'')+'</li>').join('')+'</ul>'+
       '<p style="margin-top:8px;font-weight:800">Total: '+money(o.total)+'</p>'+
       (st==='rech'?'':'<ul class="tl">'+li(1,'Pedido enviado')+li(2,'La barra lo recibió y lo está preparando')+li(3,'¡Listo!')+'</ul>')+
-      (step<3&&st!=='rech'?'<p class="tip" style="margin-top:10px;color:var(--muted)">Deje esta pantalla abierta: aquí le avisamos cuando esté listo.</p>':'')+'</div>'+
+      (step<3&&st!=='rech'?'<p class="tip" style="margin-top:10px;color:var(--muted)">No cierre esta página: aquí le avisamos cuando esté listo. Si la cierra, vuelva a abrir el menú y verá cómo va.</p>'+notiHtml():'')+'</div>'+
+    webs().slice(0,-1).filter(x=>x.st==='sent'||x.st==='ok').map(x=>'<p class="tip" style="margin-top:10px;color:var(--muted)">🧾 También tiene en preparación el folio <b>'+esc(x.o.oid)+'</b>.</p>').join('')+
     '<p style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-main" href="#/">Pedir algo más</a><a class="btn btn-line" href="https://wa.me/'+WA+'" target="_blank" rel="noopener">💬 Escribirnos</a></p></div>';
-  if(st!=='listo'&&st!=='rech')watchWeb(o);
+  watchWeb();awake();
 }
-function watchWeb(o){if(ESS)return;if(!('EventSource' in window))return;
-  try{ESS=fbStream(fbMsgsUrl(pushKeyAt(o.ts-60000)),d=>{try{const m=JSON.parse(d.message);if(!m||m.app!=='aroma'||m.t!=='st'||m.oid!==o.oid)return;
-    const w=lastWeb();if(!w||w.o.oid!==o.oid)return;const rank={sent:0,ok:1,listo:2,rech:2};if((rank[m.st]||0)<=(rank[w.st]||0))return;
-    w.st=m.st;localStorage.setItem('aroma_web',JSON.stringify(w));
-    if(m.st==='listo'||m.st==='rech'){try{navigator.vibrate&&navigator.vibrate([300,150,300]);}catch(x){}stopWatch();}
-    if(currentView==='estado')renderStatus();}catch(x){}});}catch(e){}}
+/* Se escucha en cualquier pantalla del menú mientras haya un pedido sin terminar */
+const webPend=()=>webs().filter(w=>w.st==='sent'||w.st==='ok');
+const webFromKey=L=>L.map(w=>w.k||pushKeyAt(w.o.ts-3600e3)).sort()[0];
+function watchWeb(){const L=webPend();if(!L.length){stopWatch();return;}if(!('EventSource' in window))return;
+  const from=webFromKey(L);if(ESS&&ESS.readyState!==2&&ESSF<=from)return;stopWatch();
+  try{ESS=fbStream(fbMsgsUrl(from),webMsg);ESSF=from;}catch(e){ESS=null;}}
 function stopWatch(){if(ESS){try{ESS.close();}catch(e){}ESS=null;}}
+function webMsg(d){let m;try{m=JSON.parse(d.message);}catch(x){return;}if(!m||m.app!=='aroma'||m.t!=='st')return;
+  const w=webs().find(x=>x.o.oid===m.oid);if(!w)return;const rank={sent:0,ok:1,listo:2,rech:2};if(!((rank[m.st]||0)>(rank[w.st]||0)))return;
+  setWeb(m.oid,{st:m.st,at:(d.time||0)*1000||Date.now()});if(currentView==='estado')renderStatus();webShow();}
+/* respaldo por si la conexión en vivo se queda muda */
+function webPoll(){const L=webPend();if(!L.length)return;fetch(fbMsgsUrl(webFromKey(L)),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>fbEach(d,'',(k,v)=>{if(v&&typeof v.m==='string')webMsg({id:k,time:(+v.t||0)/1000,message:v.m});})).catch(()=>{});}
+setInterval(()=>{if(document.visibilityState==='visible')webPoll();},30000);
+/* al volver a la página (otra app, pantalla apagada, sin internet) se reconecta y se pone al día */
+function webWake(){if(document.visibilityState!=='visible')return;stopWatch();watchWeb();if(currentView==='estado'){renderStatus();}webShow();}
+document.addEventListener('visibilitychange',webWake);
+window.addEventListener('pageshow',e=>{if(e.persisted)webWake();});
+window.addEventListener('online',webWake);
+window.addEventListener('storage',e=>{if(e.key==='aroma_webs'){if(currentView==='estado')renderStatus();webShow();}});
+/* ---------- aviso de pedido listo ---------- */
+const NOTIF=new Set();
+function webShow(){webs().forEach(w=>{if((w.st!=='listo'&&w.st!=='rech')||w.seen)return;const oid=w.o.oid;
+  if(!(Date.now()-w.at<5400e3)){setWeb(oid,{seen:1});return;}
+  if(document.visibilityState!=='visible'){if(!NOTIF.has(oid)){NOTIF.add(oid);chime();sysNotify(w);}return;}
+  setWeb(oid,{seen:1});try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300]);}catch(x){}if(!NOTIF.has(oid))chime();
+  const L=lastWeb();if(currentView==='estado'&&L&&L.o.oid===oid)return;readyBox(w);});}
+function readyBox(w){const ok=w.st==='listo',old=document.getElementById('readyBox');if(old)old.remove();
+  const d=document.createElement('div');d.id='readyBox';d.className='modal';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','readyT');
+  d.innerHTML='<div class="modal-box"><div class="ok" aria-hidden="true"'+(ok?'':' style="background:var(--red)"')+'>'+(ok?'☕':'!')+'</div><h2 id="readyT">'+(ok?'¡Su pedido está listo!':'Su pedido no se pudo tomar')+'</h2><p>'+esc(w.o.nombre)+' · folio <b>'+esc(w.o.oid)+'</b><br>'+(ok?(w.o.mesa?'Pase a la barra por su pedido 🤎':'Ya puede pasar al mostrador por su pedido 🤎'):'Por favor acérquese a la barra; con gusto le atendemos.')+'</p><div class="btns"><button class="btn btn-main" type="button">Entendido</button></div></div>';
+  document.body.appendChild(d);const b=d.querySelector('button');b.onclick=()=>d.remove();requestAnimationFrame(()=>{d.classList.add('show');setTimeout(()=>b.focus(),50);});}
+let ACX=null;
+function audioOn(){try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state!=='running')ACX.resume();}catch(e){}}
+function chime(){if(!ACX)return;try{if(ACX.state!=='running')ACX.resume();const t=ACX.currentTime;[[0,784],[.22,988],[.44,1319]].forEach(([d,f])=>{const o=ACX.createOscillator(),g=ACX.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.4,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.4);o.connect(g);g.connect(ACX.destination);o.start(t+d);o.stop(t+d+.45);});}catch(e){}}
+/* notificación del teléfono: solo si el cliente la activa y la página sigue abierta en segundo plano */
+const canNoti=()=>'Notification' in window&&'serviceWorker' in navigator;
+function notiHtml(){if(!canNoti()||Notification.permission==='denied')return '';
+  return Notification.permission==='granted'?'<p class="tip" style="margin-top:8px;color:var(--wa)">🔔 Avisos activados en este teléfono</p>':'<button class="btn btn-line" type="button" style="margin-top:12px" onclick="askNoti()">🔔 Avisarme si cambio de aplicación</button>';}
+function notiReg(){return navigator.serviceWorker.register('aviso-sw.js',{scope:'./avisos/'});}
+function askNoti(){audioOn();try{Notification.requestPermission().then(p=>{if(p==='granted')notiReg().catch(()=>{});if(currentView==='estado')renderStatus();});}catch(e){}}
+function sysNotify(w){if(!canNoti()||Notification.permission!=='granted')return;const ok=w.st==='listo';
+  notiReg().then(r=>r.showNotification(ok?'¡Su pedido está listo! ☕':'Su pedido no se pudo tomar',{body:ok?(w.o.mesa?'Pase a la barra por su pedido 🤎':'Ya puede pasar al mostrador por su pedido 🤎'):'Por favor acérquese a la barra; con gusto le atendemos.',icon:'pos/icon-192.png',tag:'aroma-'+w.o.oid,vibrate:[300,150,300],requireInteraction:true})).catch(()=>{});}
+/* mientras espera en "Mi pedido enviado" la pantalla no se apaga (máximo 20 min) */
+let WLK=null;
+function awake(){const w=lastWeb(),on=currentView==='estado'&&w&&(w.st==='sent'||w.st==='ok')&&Date.now()-w.o.ts<1200e3&&document.visibilityState==='visible';
+  if(!on){if(WLK){WLK.then(l=>l&&l.release()).catch(()=>{});WLK=null;}return;}
+  if(WLK||!navigator.wakeLock)return;WLK=navigator.wakeLock.request('screen').then(l=>{l.addEventListener('release',()=>{WLK=null;});return l;}).catch(()=>{WLK=null;});}
+setInterval(awake,30000);
 
 /* ---------- aviso ---------- */
 const modal=document.getElementById('modal');
@@ -1066,7 +1112,7 @@ function route(){
   if(h==='menu')return;
   if(LEGACY[h]){history.replaceState(null,'','#/'+LEGACY[h]);h=LEGACY[h];}
   const parts=h.split('/'),v=parts[0],id=parts[1];
-  closeModal();if(v!=='estado')stopWatch();
+  closeModal();
   document.getElementById('dock').innerHTML='';
   let title='Menú — Aroma a Café';
   if(v==='c'&&catById(id)){renderCat(id);title=catById(id).name+' — Aroma a Café';}
@@ -1077,7 +1123,7 @@ function route(){
   document.title=title;
   document.querySelectorAll('.top-nav a[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav==='ubicacion'?v==='ubicacion':(v===''||v==='c'||v==='p')));
   if(v!=='ubicacion'){window.scrollTo({top:0,left:0,behavior:'instant'});const hh=app.querySelector('h1[tabindex]');if(hh&&v)hh.focus({preventScroll:true});}
-  updateCartUI();
+  updateCartUI();awake();
 }
 window.addEventListener('hashchange',route);
 
@@ -1136,6 +1182,7 @@ document.getElementById('themeBtn').addEventListener('click',()=>setNight(!docum
 autoTheme();setInterval(autoTheme,60000);
 
 route();
+watchWeb();webShow();
 loadAgot();
 </script>
 </body>
