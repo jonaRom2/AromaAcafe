@@ -69,7 +69,7 @@ function toV(o){
     items:o.i.map(a=>({qty:+a[0]||0,nombre:String(a[1]||''),detalle:String(a[2]||''),total:+a[3]||0})),
     descuento:+o.ds||0,subtotal:+o.s||0,promos:Array.isArray(o.pr)?o.pr.map(a=>({nombre:String(a[0]||''),n:+a[1]||1,monto:+a[2]||0})):null,
     descExtra:+o.dx||0,motivoDesc:o.md?String(o.md):'',total:+o.t,pago:String(o.pg||''),propina:+o.p||0,recibido:o.r==null?null:+o.r,
-    selloMeta:+o.sm||0,selloTot:+o.st||0,sellos:+o.sn||0,estado:o.a?'anulada':'ok',hash:String(o.k).toUpperCase()};}
+    selloMeta:+o.sm||0,selloTot:+o.st||0,sellos:+o.sn||0,selloTxt:o.sg?String(o.sg).slice(0,80):'',estado:o.a?'anulada':'ok',hash:String(o.k).toUpperCase()};}
 async function ticketCanvas(v){
   try{await Promise.race([Promise.all(['700 30px "EB Garamond"','500 16px "EB Garamond"','400 14px Lato','700 14px Lato','900 14px Lato'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,1500))]);}catch(e){}
   const hash=v.hash,code=hash.slice(0,4)+'-'+hash.slice(4,8);
@@ -108,7 +108,7 @@ async function ticketCanvas(v){
   if(v.recibido!=null){add(20,pair('Recibido',money(v.recibido),'400 13px '+SAN,MUT));add(20,pair('Cambio',money(Math.round((v.recibido-v.total-(v.propina||0))*100)/100),'400 13px '+SAN,MUT));}
   if(v.selloMeta){add(30,txt('🤎 Sellos de lealtad: '+stx(v.selloTot,v.selloMeta)+(v.sellos?'  (+'+v.sellos+' hoy)':''),'700 14px '+SAN,GOLD2,'center'));
     add(26,(c,y)=>{const m=v.selloMeta,r=7,gap=6,w=m*(r*2)+(m-1)*gap;let x=W/2-w/2+r;for(let k=0;k<m;k++){c.beginPath();c.arc(x,y-8,r,0,Math.PI*2);c.lineWidth=1.6;c.strokeStyle=GOLD;c.stroke();if(k<v.selloTot){c.fillStyle=GOLD;c.fill();}x+=r*2+gap;}});
-    add(20,txt(v.selloTot>=v.selloMeta?'🎁 ¡Su próxima bebida es gratis!':'Le faltan '+(v.selloMeta-v.selloTot)+' para su bebida gratis','400 12px '+SAN,MUT,'center'));}
+    add(20,txt(v.selloTxt||(v.selloTot>=v.selloMeta?'🎁 ¡Su próxima bebida es gratis!':'Le faltan '+(v.selloMeta-v.selloTot)+' para su bebida gratis'),'400 12px '+SAN,MUT,'center'));}
   else if(v.sellos)add(30,txt('🤎 Sellos de lealtad de esta compra: '+v.sellos,'700 14px '+SAN,GOLD2,'center'));
   add(16,dash);
   add(48,(c,y)=>{/* barras de seguridad derivadas del código */let x=PX+40;const top=y-40,end=W-PX-40;c.fillStyle=INK;let k=0;

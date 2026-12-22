@@ -1287,6 +1287,9 @@ const PROMO_DEF=[
   {id:'primera',nombre:'50% primera compra',tipo:'pct',valor:50,aplica:'bebidas',activa:true,hasta:'',pin:false,sellos:false},
   {id:'lealtad',nombre:'Tarjeta de lealtad · bebida gratis',tipo:'pct',valor:100,aplica:'bebidas',activa:true,hasta:'',pin:false,sellos:true}];
 let PROMOS=S.get('promos',null);if(!PROMOS){PROMOS=PROMO_DEF;S.set('promos',PROMOS);}
+/* premios intermedios de la tarjeta impresa: hito = número de visita en que se dan (se editan en Admin → Promociones) */
+if(!S.get('hitos1',0)){S.set('hitos1',1);const k=PROMOS.findIndex(p=>p.sellos);if(k>=0&&!PROMOS.some(p=>p.hito)){
+  PROMOS.splice(k,0,...[[5,25],[7,50]].map(([h,v])=>({id:'lealtad'+h,nombre:'Tarjeta '+h+'.ª visita · '+v+'%',tipo:'pct',valor:v,aplica:'bebidas',activa:true,hasta:'',pin:false,sellos:false,hito:h})));S.set('promos',PROMOS);}}
 const NODRINK=['croissants','tortas','botanas','postres','grano','combos'];
 function isDrinkItem(i){const p=prod(i.pid);return !!p&&!NODRINK.includes(p.cat);}
 function isFoodItem(i){const p=prod(i.pid);return !!p&&['croissants','tortas','botanas','postres'].includes(p.cat);}
@@ -1308,14 +1311,15 @@ function renderPromo(){const o=cur();const act=PROMOS.filter(promoVig);
     const off=sel?promoOff(sel,i.precioU):0,cost=CBCOST[i.uid];
     let warn=sel&&cost!=null&&off<i.precioU&&(i.precioU-off)<cost?'<span class="prm-w">⚠ Con la promo cobra '+money(i.precioU-off)+' y el costo es '+money(cost)+': se pierde dinero</span>':'';
     if(sel&&CBCLI&&!CBCLI.nuevo){if(/primera/i.test(sel.nombre)&&CBCLI.visitas>0)warn+='<span class="prm-w">⚠ Este número ya compró '+CBCLI.visitas+' vez/veces: no es su primera compra</span>';
-      if(sel.sellos&&CBCLI.sellos<meta())warn+='<span class="prm-w">⚠ Tiene '+CBCLI.sellos+' de '+meta()+' sellos registrados. Aplíquela solo si trae su tarjeta física completa.</span>';}
+      if(sel.hito){const n=CBCLI.sellos+(CBCLI.selloDia===dayOf()?0:1);if(n!==sel.hito||CBCLI.selloDia===dayOf())warn+='<span class="prm-w">⚠ '+(CBCLI.selloDia===dayOf()?'Hoy ya se le puso su sello':'Según el registro, hoy es su visita '+n)+'. Aplíquela solo si su tarjeta física marca la '+sel.hito+'.ª visita.</span>';}
+      if(sel.sellos&&CBCLI.sellos<meta()-(CBCLI.selloDia===dayOf()?0:1))warn+='<span class="prm-w">⚠ Tiene '+CBCLI.sellos+' de '+meta()+' sellos registrados. Aplíquela solo si trae su tarjeta física completa.</span>';}
     return '<div class="prm-row"><div class="pn">'+esc(i.icono||'')+' '+esc(i.nombre)+(u.n>1?' <span class="muted">('+(u.k+1)+' de '+u.n+')</span>':'')+'<small>'+esc([i.detalle||i.tamano,money(i.precioU)].filter(Boolean).join(' · '))+'</small></div>'+
       act.filter(p=>promoFits(p,i)).map(p=>'<button class="prm-b'+(sel===p?' on':'')+'" data-u="'+u.key+'" data-p="'+p.id+'">'+esc(p.nombre)+'</button>').join('')+
       '<span class="prm-d">'+(off?'−'+money(off):'')+'</span>'+warn+'</div>';}).join('');
   const G=promoGroups(o),n=G.reduce((s,g)=>s+g.n,0);
   $('cbPromoSum').textContent=n?'Promoción en '+n+' producto(s) = '+n+' persona(s) · −'+money(promoTotal(o)):'';}
 $('cbPromo').addEventListener('click',e=>{const b=e.target.closest('.prm-b');if(!b)return;
-  const lp=loyal();if(lp&&b.dataset.p===lp.id&&CBU[b.dataset.u]!==lp.id&&Object.values(CBU).includes(lp.id))return toast('La tarjeta de lealtad es personal: una bebida gratis por visita','err');
+  if(esTarjeta(b.dataset.p)&&Object.keys(CBU).some(k=>k!==b.dataset.u&&esTarjeta(CBU[k])))return toast('La tarjeta de lealtad es personal: un premio por visita','err');
   CBU[b.dataset.u]=CBU[b.dataset.u]===b.dataset.p?undefined:b.dataset.p;if(!CBU[b.dataset.u])delete CBU[b.dataset.u];
   promoAuth=false;renderPromo();cbUpd();});
 /* ---------- CLIENTES (sellos por WhatsApp) ---------- */
@@ -1343,24 +1347,33 @@ function fmtTel(t){t=cleanTel(t);return t.length===10?t.replace(/(\d{3})(\d{3})(
 function telInput(el){const t=String(el.value).replace(/\D/g,'').slice(0,10);const f=t.replace(/(\d{3})(\d{0,3})(\d{0,4}).*/,(m,a,b,c)=>[a,b,c].filter(Boolean).join(' '));if(el.value!==f)el.value=f;return t;}
 function loyal(){return PROMOS.find(p=>p.sellos&&promoVig(p))||PROMOS.find(p=>p.sellos);}
 function meta(){const l=loyal();return l&&l.meta||10;}
+const esTarjeta=id=>{const p=PROMOS.find(x=>x.id===id);return !!p&&!!(p.sellos||p.hito);};
+function hitos(){const m=meta();return PROMOS.filter(p=>p.hito&&p.hito<m&&promoVig(p)).sort((a,b)=>a.hito-b.hito);}
+/* premio que le toca HOY al cliente: la visita de hoy es sellos+1; si completó la tarjeta y no usó su bebida gratis, sigue pendiente */
+function premio(c){const l=loyal(),m=meta();if(!c||c.nuevo||!l||!promoVig(l))return null;if(c.sellos>=m)return {p:l,n:m};if(c.selloDia===dayOf())return null;
+  const n=c.sellos+1;if(n===m)return {p:l,n};const h=hitos().find(p=>p.hito===n);return h?{p:h,n}:null;}
+const premioLbl=p=>p.hito?(p.tipo==='monto'?'−'+money(p.valor):p.valor+'%')+' en su bebida':'su bebida gratis';
+/* qué sigue después de esta visita (comprobantes y avisos) */
+function premioTxt(t,m){if(t>=m)return '🎁 ¡Su próxima bebida es gratis!';const h=hitos().find(p=>p.hito>t&&p.hito<m),n=(h?h.hito:m)-t,l=premioLbl(h||{});
+  return n===1?'🎁 En su próxima visita: '+l:'Le faltan '+n+' visitas para '+l;}
 function dots(n,m){n=Math.max(0,n);const k=Math.min(n,m);return '<span class="dots">'+Array.from({length:m},(_,j)=>'<i'+(j<k?' class="f"':'')+'></i>').join('')+'</span>';}
 function stx(t,m){return t>=m?m+' de '+m+(t>m?' +'+(t-m):''):t+' de '+m;}
 function genName(n){return !n||/^(Mostrador|Mesa|Para llevar|Sin nombre)\b/i.test(n);}
 function dayOf(ts){const d=new Date((ts||Date.now())-new Date().getTimezoneOffset()*60000);return d.toISOString().slice(0,10);}
 function cliApply(v,tel,nombre){if(!tel||v.tel||v.cli)return;const l=loyal(),m=meta();const red=v.promos?(v.promos.find(g=>l&&g.id===l.id)||{n:0}).n:0;
   const c=CLIS[tel]=CLIS[tel]||{id:tel,tel:isTel(tel)?tel:'',nombre:'',sellos:0,canjes:0,visitas:0,gasto:0,primera:v.ts};
-  const dia=dayOf(v.ts);if(v.sellos&&c.selloDia===dia){v.sellos=0;v.selloYaHoy=true;}if(v.sellos)c.selloDia=dia;
+  const dia=dayOf(v.ts);if(v.sellos&&c.selloDia===dia){v.sellos=0;v.selloYaHoy=true;}if(v.sellos||red)c.selloDia=dia;
   if(nombre&&!genName(nombre)&&!c.nombre)c.nombre=nombre;c.visitas++;c.gasto=Math.round((c.gasto+v.total)*100)/100;c.ultima=v.ts;
   v.selloAntes=c.sellos;c.sellos=Math.max(0,c.sellos-red*m+(v.sellos||0));c.canjes+=red;
-  v.cli=tel;if(c.tel)v.tel=c.tel;v.selloTot=c.sellos;v.selloMeta=m;v.selloCanje=red||undefined;saveClis();S.set('ventas',VENTAS);log('Cliente',(c.nombre||'Cliente')+(c.tel?' '+fmtTel(c.tel):' (sin número)')+' · '+c.sellos+'/'+m+' sellos');}
+  v.cli=tel;if(c.tel)v.tel=c.tel;v.selloTot=c.sellos;v.selloDelta=c.sellos-v.selloAntes;v.selloMeta=m;v.selloCanje=red||undefined;saveClis();S.set('ventas',VENTAS);log('Cliente',(c.nombre||'Cliente')+(c.tel?' '+fmtTel(c.tel):' (sin número)')+' · '+c.sellos+'/'+m+' sellos');}
 function cliRevert(v){const c=CLIS[cliKey(v)];if(!c||v.selloAntes==null)return;const m=v.selloMeta||meta();
-  c.sellos=Math.max(0,c.sellos-(v.sellos||0)+(v.selloCanje||0)*m);if(v.sellos&&c.selloDia===dayOf(v.ts))delete c.selloDia;c.canjes=Math.max(0,c.canjes-(v.selloCanje||0));c.visitas=Math.max(0,c.visitas-1);c.gasto=Math.round((c.gasto-v.total)*100)/100;saveClis();}
+  c.sellos=Math.max(0,v.selloDelta!=null?c.sellos-v.selloDelta:c.sellos-(v.sellos||0)+(v.selloCanje||0)*m);if((v.sellos||v.selloCanje)&&c.selloDia===dayOf(v.ts))delete c.selloDia;c.canjes=Math.max(0,c.canjes-(v.selloCanje||0));c.visitas=Math.max(0,c.visitas-1);c.gasto=Math.round((c.gasto-v.total)*100)/100;saveClis();}
 let CBCLI=null,CBPICK=null;
-function cliCard(c,o){const m=meta(),gift=c.sellos>=m;
+function cliCard(c,o){const m=meta(),gift=premio(c);
   return '<div class="cli-i'+(gift?' gift':'')+'"><b>'+esc(c.nombre||'Cliente')+'</b> <span class="muted" style="font-weight:400">'+cliTelTxt(c)+'</span> '+dots(c.sellos,m)+' <span>'+stx(c.sellos,m)+' sellos · '+c.visitas+' visita(s)'+(c.ultima?' · última '+new Date(c.ultima).toLocaleDateString('es-MX'):'')+'</span>'+
-    (gift?'<span>🎁 ¡Tiene una bebida gratis!</span>'+(o&&o.igual?'<span class="muted" style="font-weight:400">(cóbrela "cada quien lo suyo" para aplicarla)</span>':'<button class="btn b-ok b-sm" id="cbGift">Aplicar bebida gratis</button>'):'')+
+    (gift?'<span>🎁 '+(c.sellos>=m?'¡Tiene una bebida gratis!':'Hoy es su '+gift.n+'.ª visita: '+esc(premioLbl(gift.p)))+'</span>'+(o&&o.igual?'<span class="muted" style="font-weight:400">(cóbrela "cada quien lo suyo" para aplicarla)</span>':'<button class="btn b-ok b-sm" id="cbGift">Aplicar '+(gift.p.hito?esc(premioLbl(gift.p).replace(' en su bebida','')):'bebida gratis')+'</button>'):'')+
     '<button class="btn b-line b-sm" id="cbCliX">Cambiar</button></div>';}
-function cliOpts(L){return L.map(c=>'<button type="button" class="cli-op" data-pick="'+esc(c.id)+'"><span class="nm"><b>'+esc(c.nombre||'Sin nombre')+'</b><small>'+cliTelTxt(c)+(c.ultima?' · última '+new Date(c.ultima).toLocaleDateString('es-MX'):'')+'</small></span>'+dots(c.sellos,meta())+' <b>'+c.sellos+'/'+meta()+'</b>'+(c.sellos>=meta()?' 🎁':'')+'</button>').join('');}
+function cliOpts(L){return L.map(c=>'<button type="button" class="cli-op" data-pick="'+esc(c.id)+'"><span class="nm"><b>'+esc(c.nombre||'Sin nombre')+'</b><small>'+cliTelTxt(c)+(c.ultima?' · última '+new Date(c.ultima).toLocaleDateString('es-MX'):'')+'</small></span>'+dots(c.sellos,meta())+' <b>'+c.sellos+'/'+meta()+'</b>'+(premio(c)?' 🎁':'')+'</button>').join('');}
 /* sugerencias de clientes registrados al escribir un nombre */
 function sugHtml(raw,lim){const q=String(raw||'').trim();if(!/[a-zñáéíóúü]/i.test(q)?q.replace(/\D/g,'').length<3:norm(q).length<2)return '';
   const L=cliFind(q,lim||5);return L.length?'<div class="cli-res">'+cliOpts(L)+'</div><div class="cli-hint">Toque al cliente para ligar sus sellos al pedido.</div>':'';}
@@ -1393,11 +1406,11 @@ $('cbCli').addEventListener('click',e=>{const pb=e.target.closest('[data-pick]')
     $('cbCli').innerHTML='<div class="cli-i">🆕 <b>'+esc(nm)+'</b> se registra al cobrar, sin número. Después puede agregarle su WhatsApp en Clientes o al enviarle el comprobante. <button class="btn b-line b-sm" id="cbCliX">Cambiar</button></div>';
     const o=cur();if(o&&genName(o.cliente)){o.cliente=nm;saveOpen();}renderPromo();return;}
   if(e.target.id==='cbCliX'){CBPICK=null;const o=cur();if(o){o.cli='';o.tel='';saveOpen();}$('cbTel').value='';cbCliRender();$('cbTel').focus();return;}
-  if(e.target.id!=='cbGift')return;const l=loyal(),o=cur();if(!l||!o)return;
-  if(Object.values(CBU).includes(l.id))return toast('Ya se aplicó la bebida gratis de la tarjeta','err');
-  const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 Bebida gratis aplicada: '+u.it.nombre);});
+  if(e.target.id!=='cbGift')return;const g=premio(CBCLI),o=cur();if(!g||!o)return;const l=g.p;
+  if(Object.values(CBU).some(esTarjeta))return toast('Ya se aplicó el premio de la tarjeta','err');
+  const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 '+(l.hito?premioLbl(l)+': ':'Bebida gratis aplicada: ')+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v37',APPDATE='22/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='v38',APPDATE='22/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['total','Al total'],['prod','A un producto'],['cortesia','Cortesía (100%)']];
 const DESC_WHY=['Familiar','Amigo(a)','Cliente frecuente','Compensación'];
@@ -1501,7 +1514,7 @@ $('cbOk').onclick=()=>{
   const motivo=[...PG.map(g=>g.nombre+(g.n>1?' ×'+g.n:'')),xd?descLbl(o):''].filter(Boolean).join(' · ');
   const descEsp=xd?{modo:CB.desc==='prod'?'producto':CB.desc,tipo:CB.desc==='cortesia'?'pct':CB.dt,valor:CB.desc==='cortesia'?100:descVal(),motivo:$('cbDescWhy').value.trim()||undefined,productos:CB.desc==='prod'?espUnits(o).map(u=>u.it.nombre):undefined,monto:xd}:undefined;
   const lp=PROMOS.find(p=>p.sellos&&promoVig(p));
-  /* la tarjeta es personal y por visita: 1 sello por compra; la visita en que canjea su bebida gratis no suma */
+  /* la tarjeta es personal y por visita: 1 sello por visita; con la bebida gratis se completa y empieza una tarjeta nueva */
   const sellos=lp&&!units(o).some(u=>CBU[u.key]===lp.id)?1:0;
   const cs=consumoOrden(o);applyStock(cs.acc,-1);
   VENTAS.push({id:VCTR++,mesaId:o.tipo==='mesa'?'m'+o.mesa:o.tipo,mesaNombre:oLabel(o),tipo:o.tipo,cliente:o.cliente||'',
@@ -2385,8 +2398,8 @@ let DONE=null;
 function showDone(v){DONE=v;$('doneTot').textContent=money(v.total);
   $('doneCh').textContent=v.recibido!=null?'Cambio: '+money(Math.round((v.recibido-v.total-(v.propina||0))*100)/100):'';
   $('doneSub').textContent='Ticket #'+v.id+' · '+v.pago+(v.descuento?' · descuento '+money(v.descuento):'')+(v.propina?' · propina '+money(v.propina)+(v.pago==='Tarjeta'?' (cobrar '+money(v.total+v.propina)+' en terminal)':''):'');
-  const dc=CLIS[cliKey(v)];$('doneSellos').hidden=!v.sellos&&!v.selloCanje&&!dc;
-  $('doneSellos').innerHTML=dc?'🤎 '+esc(dc.nombre||fmtTel(v.tel)||'Cliente')+': '+stx(v.selloTot,v.selloMeta)+' sellos '+dots(v.selloTot,v.selloMeta)+(v.selloTot>=v.selloMeta?'<br>🎁 ¡Ya tiene su bebida gratis para la próxima!':''):(v.sellos?'🤎 Tarjeta de lealtad: ponga 1 sello (uno por visita)':'');
+  const dc=CLIS[cliKey(v)];const lg=loyal(),comp=!dc&&lg&&(v.promos||[]).some(g=>g.id===lg.id);$('doneSellos').hidden=!v.sellos&&!v.selloCanje&&!dc&&!comp;
+  $('doneSellos').innerHTML=dc?'🤎 '+esc(dc.nombre||fmtTel(v.tel)||'Cliente')+': '+stx(v.selloTot,v.selloMeta)+' sellos '+dots(v.selloTot,v.selloMeta)+'<br><span style="font-weight:400">'+(v.selloCanje?'Tarjeta completa: empieza una nueva. ':'')+esc(premioTxt(v.selloTot,v.selloMeta))+'</span>':comp?'🤎 Tarjeta completa: recójala y entregue una nueva':(v.sellos?'🤎 Tarjeta de lealtad: ponga 1 sello (uno por visita)':'');
   {const rest=SPLIT_NEXT&&cur()?oTotal(cur()):0;$('doneOk').textContent=SPLIT_NEXT?'Siguiente persona → (faltan '+money(rest)+')':'Listo';}
   $('donePrint').hidden=CFG.print==='nunca';openM('mDone');setTimeout(()=>$('doneOk').focus(),80);
   if(CFG.print==='siempre')printTicket(v);}
@@ -2400,7 +2413,7 @@ function ticketText(v){const L=[];const m=x=>money(x);
   if(v.descuento){L.push('Subtotal: '+m(v.subtotal));if(v.promos){v.promos.forEach(g=>L.push('🎁 '+g.nombre+(g.n>1?' ×'+g.n:'')+': −'+m(g.monto)));if(v.descExtra)L.push('Descuento: −'+m(v.descExtra));}else L.push('Descuento'+(v.motivoDesc?' ('+v.motivoDesc+')':'')+': −'+m(v.descuento));}
   L.push('*Total: '+m(v.total)+'*');if(v.propina)L.push('Propina (voluntaria): '+m(v.propina)+' · ¡Muchas gracias! 🤎','Total pagado: '+m(v.total+v.propina));
   L.push('Pago: '+v.pago+(v.recibido!=null?' · Recibido '+m(v.recibido)+' · Cambio '+m(Math.round((v.recibido-v.total-(v.propina||0))*100)/100):''));
-  if(v.selloMeta)L.push('','🤎 Sellos de lealtad: *'+stx(v.selloTot,v.selloMeta)+'*'+(v.sellos?' (+1 por esta visita)':'')+(v.selloTot>=v.selloMeta?' · 🎁 ¡Su próxima bebida es gratis!':' · le faltan '+(v.selloMeta-v.selloTot)+' para su bebida gratis'));
+  if(v.selloMeta)L.push('','🤎 Sellos de lealtad: *'+stx(v.selloTot,v.selloMeta)+'*'+(v.sellos?' (+1 por esta visita)':'')+' · '+premioTxt(v.selloTot,v.selloMeta));
   else if(v.sellos)L.push('','🤎 Sellos de lealtad de esta compra: '+v.sellos);
   if(v.estado==='anulada')L.push('','*** TICKET ANULADO ***');
   L.push('','¡Gracias por su visita! Le esperamos pronto ✨','Menú y pedidos: jonarom2.github.io/AromaAcafe','Instagram @ar.cafe.teh · WhatsApp 238 185 8982');
@@ -2453,7 +2466,7 @@ async function ticketCanvas(v){
   if(v.recibido!=null){add(20,pair('Recibido',money(v.recibido),'400 13px '+SAN,MUT));add(20,pair('Cambio',money(Math.round((v.recibido-v.total-(v.propina||0))*100)/100),'400 13px '+SAN,MUT));}
   if(v.selloMeta){add(30,txt('🤎 Sellos de lealtad: '+stx(v.selloTot,v.selloMeta)+(v.sellos?'  (+'+v.sellos+' hoy)':''),'700 14px '+SAN,GOLD2,'center'));
     add(26,(c,y)=>{const m=v.selloMeta,r=7,gap=6,w=m*(r*2)+(m-1)*gap;let x=W/2-w/2+r;for(let k=0;k<m;k++){c.beginPath();c.arc(x,y-8,r,0,Math.PI*2);c.lineWidth=1.6;c.strokeStyle=GOLD;c.stroke();if(k<v.selloTot){c.fillStyle=GOLD;c.fill();}x+=r*2+gap;}});
-    add(20,txt(v.selloTot>=v.selloMeta?'🎁 ¡Su próxima bebida es gratis!':'Le faltan '+(v.selloMeta-v.selloTot)+' para su bebida gratis','400 12px '+SAN,MUT,'center'));}
+    add(20,txt(premioTxt(v.selloTot,v.selloMeta),'400 12px '+SAN,MUT,'center'));}
   else if(v.sellos)add(30,txt('🤎 Sellos de lealtad de esta compra: '+v.sellos,'700 14px '+SAN,GOLD2,'center'));
   add(16,dash);
   add(48,(c,y)=>{/* barras de seguridad derivadas del código */let x=PX+40;const top=y-40,end=W-PX-40;c.fillStyle=INK;let k=0;
@@ -2491,7 +2504,7 @@ function wtTel(){const t=cleanTel($('wtTel').value);if(t.length!==10){toast('Esc
   wtLink(t);return t;}
 function wtLink(t){if(!WAT||WAT.tel)return;if(WAT.cli&&CLIS[WAT.cli]){const k=cliAttachTel(WAT.cli,t);if(k){WAT.cli=k;WAT.tel=t;const c=CLIS[k];WAT.selloTot=c.sellos;S.set('ventas',VENTAS);}}else cliApply(WAT,t,WAT.cliente);}
 function greet(v){const c=CLIS[cliKey(v)],n=c&&c.nombre?' '+c.nombre.split(' ')[0]:'';
-  return 'Hola'+n+' 👋 Muchas gracias por su compra en *Aroma a Café* ☕\nLe enviamos su comprobante: folio '+folio(v.id)+' · total '+money(v.total+(v.propina||0))+'.'+(v.selloMeta?'\n🤎 Lleva *'+stx(v.selloTot,v.selloMeta)+'* sellos'+(v.selloTot>=v.selloMeta?': ¡su próxima bebida es gratis! 🎁':'; le faltan '+(v.selloMeta-v.selloTot)+' para su bebida gratis.'):'')+'\n¡Le esperamos pronto! ✨';}
+  return 'Hola'+n+' 👋 Muchas gracias por su compra en *Aroma a Café* ☕\nLe enviamos su comprobante: folio '+folio(v.id)+' · total '+money(v.total+(v.propina||0))+'.'+(v.selloMeta?'\n🤎 Lleva *'+stx(v.selloTot,v.selloMeta)+'* sellos'+'. '+premioTxt(v.selloTot,v.selloMeta)+'.':'')+'\n¡Le esperamos pronto! ✨';}
 $('wtChat').onclick=()=>{const t=wtTel();if(!t)return;log('Comprobante: abrir chat',folio(WAT.id)+' · '+fmtTel(t));window.open('https://wa.me/52'+t+'?text='+encodeURIComponent(greet(WAT)),'_blank');$('wtStep2').classList.add('next');};
 async function openWaT(v){WAT=v;WAT_FILE=null;WAT_PNG=null;$('wtStep2').classList.remove('next');$('wtSub').textContent='Ticket '+folio(v.id)+' · '+money(v.total+(v.propina||0));$('wtTel').value=v.tel?fmtTel(v.tel):'';wtCliRender();
   $('wtImg').removeAttribute('src');$('wtImg').hidden=true;$('wtWait').hidden=false;$('wtShare').disabled=true;openM('mWaT');
@@ -2520,7 +2533,7 @@ async function qrUrl(v){const k=(await vHash(v)).toUpperCase().slice(0,16);
   o.i=v.items.map(i=>{const d=[i.detalle||i.tamano,i.leche?'leche '+String(i.leche).toLowerCase():''].filter(Boolean).join(' · ');const a=[r2(i.qty),i.nombre,d,r2(i.total)];if(!d)a[2]='';return a;});
   if(v.descuento){o.ds=r2(v.descuento);o.s=r2(v.subtotal);if(v.promos)o.pr=v.promos.map(g=>[g.nombre,g.n||1,r2(g.monto)]);if(v.descExtra)o.dx=r2(v.descExtra);if(v.motivoDesc)o.md=v.motivoDesc;}
   if(v.propina)o.p=r2(v.propina);if(v.recibido!=null)o.r=r2(v.recibido);
-  if(v.selloMeta){o.sm=v.selloMeta;o.st=v.selloTot||0;}if(v.sellos)o.sn=v.sellos;
+  if(v.selloMeta){o.sm=v.selloMeta;o.st=v.selloTot||0;o.sg=premioTxt(o.st,o.sm);}if(v.sellos)o.sn=v.sellos;
   if(v.estado==='anulada')o.a=1;
   const dg=qrDigits(await qrPack(JSON.stringify(o)));return {url:QR_BASE+'#'+dg,pre:QR_BASE+'#',dg};}
 function drawQR(cv,u){let q=null;for(const ec of ['M','L']){try{q=qrcode(0,ec);q.addData(u.pre,'Byte');q.addData(u.dg,'Numeric');q.make();if(ec==='M'&&q.getModuleCount()>69){q=null;continue;}break;}catch(e){q=null;}}
@@ -2539,10 +2552,10 @@ $('qrWa').onclick=()=>{const v=QRV;closeM('mQr');if(v)openWaT(v);};
 let CLED=null;
 function clRender(){const q=norm($('clQ').value),qd=$('clQ').value.replace(/\D/g,''),m=meta();
   const L=Object.values(CLIS).filter(c=>!q||norm(c.nombre||'').includes(q)||(qd&&c.tel.includes(qd))).sort((a,b)=>(b.ultima||0)-(a.ultima||0));
-  $('clList').innerHTML=L.length?'<p class="muted" style="font-size:.85rem;margin-bottom:6px">'+L.length+' cliente(s) · '+L.filter(c=>c.sellos>=m).length+' con bebida gratis disponible</p>'+L.slice(0,200).map(c=>CLED===c.id?
+  $('clList').innerHTML=L.length?'<p class="muted" style="font-size:.85rem;margin-bottom:6px">'+L.length+' cliente(s) · '+L.filter(c=>/^🎁/.test(premioTxt(c.sellos,m))).length+' con premio en su próxima visita</p>'+L.slice(0,200).map(c=>CLED===c.id?
     '<div class="cl-r"><div class="nm"><input id="clNom" value="'+esc(c.nombre||'')+'" placeholder="Nombre"><div class="telw" style="margin-top:6px"><span class="cc">+52</span><input id="clTel" type="tel" inputmode="numeric" maxlength="12" placeholder="Sin número" value="'+(c.tel?fmtTel(c.tel):'')+'"></div></div><label style="font-weight:700">Sellos <input id="clSel" type="number" min="0" step="1" value="'+c.sellos+'" style="width:80px"></label><button class="btn b-main b-sm" data-cls="'+esc(c.id)+'">Guardar</button><button class="btn b-line b-sm" data-clx="1">Cancelar</button></div>':
     '<div class="cl-r"><div class="nm"><b>'+esc(c.nombre||'Sin nombre')+'</b><small>'+cliTelTxt(c)+' · '+c.visitas+' visita(s) · '+money(c.gasto)+(c.ultima?' · última '+new Date(c.ultima).toLocaleDateString('es-MX'):'')+(c.canjes?' · '+c.canjes+' canje(s)':'')+'</small></div>'+
-    '<span>'+dots(c.sellos,m)+' <b>'+c.sellos+'/'+m+'</b>'+(c.sellos>=m?' 🎁':'')+'</span>'+(c.tel?'<a class="btn b-line b-sm" href="https://wa.me/52'+c.tel+'" target="_blank" rel="noopener">💬</a>':'')+'<button class="btn b-line b-sm" data-cle="'+esc(c.id)+'">✏️</button></div>').join(''):
+    '<span>'+dots(c.sellos,m)+' <b>'+c.sellos+'/'+m+'</b>'+'<br><small class="muted">'+esc(premioTxt(c.sellos,m))+'</small></span>'+(c.tel?'<a class="btn b-line b-sm" href="https://wa.me/52'+c.tel+'" target="_blank" rel="noopener">💬</a>':'')+'<button class="btn b-line b-sm" data-cle="'+esc(c.id)+'">✏️</button></div>').join(''):
     '<p class="muted">'+(Object.keys(CLIS).length?'Sin resultados.':'Aún no hay clientes. Se registran al cobrar, con su nombre o su WhatsApp.')+'</p>';}
 function clNewRender(on){$('clNew').innerHTML=on?'<div class="og" style="margin-bottom:12px"><h4>➕ Nuevo cliente</h4><div style="display:grid;gap:8px"><input id="cnNom" placeholder="Nombre" autocapitalize="words"><div class="telw"><span class="cc">+52</span><input id="cnTel" type="tel" inputmode="numeric" maxlength="12" placeholder="Número (opcional)"></div><label style="font-weight:700">Sellos que ya trae <input id="cnSel" type="number" min="0" step="1" value="0" style="width:80px"></label><div style="display:flex;gap:8px"><button class="btn b-main b-sm" id="cnOk">Guardar cliente</button><button class="btn b-line b-sm" id="cnX">Cancelar</button></div></div></div>':'';
   if(on)setTimeout(()=>$('cnNom').focus(),60);}
@@ -2630,7 +2643,7 @@ $('installBtn').onclick=async()=>{if(!INSTALL)return;INSTALL.prompt();const r=aw
 /* ================= ADMIN: usuarios, impresión, bitácora ================= */
 let PE=null,PRT='pct',PRA='bebidas';
 function renderPromos(){$('prList').innerHTML=PROMOS.length?PROMOS.map(p=>{const v=promoVig(p);
-  return '<div class="prl'+(v?'':' pr-off')+'"><div class="nm"><b>'+esc(p.nombre)+'</b>'+(p.sellos?' <span class="pill">🤎 lealtad</span>':'')+(p.pin?' <span class="pill">🔒 PIN</span>':'')+'<small>'+esc(promoDesc(p))+(p.hasta?' · hasta '+esc(p.hasta.split('-').reverse().join('/')):'')+(p.activa&&!v?' · vencida':'')+'</small></div>'+
+  return '<div class="prl'+(v?'':' pr-off')+'"><div class="nm"><b>'+esc(p.nombre)+'</b>'+(p.sellos?' <span class="pill">🤎 lealtad</span>':p.hito?' <span class="pill">🤎 '+p.hito+'.ª visita</span>':'')+(p.pin?' <span class="pill">🔒 PIN</span>':'')+'<small>'+esc(promoDesc(p))+(p.hasta?' · hasta '+esc(p.hasta.split('-').reverse().join('/')):'')+(p.activa&&!v?' · vencida':'')+'</small></div>'+
   '<button class="btn b-sm '+(p.activa?'b-ok':'b-line')+'" data-pa="'+p.id+'">'+(p.activa?'Activa':'Pausada')+'</button><button class="x" data-pe="'+p.id+'" style="color:var(--ink2)">Editar</button><button class="x" data-pd="'+p.id+'">Borrar</button></div>';}).join(''):'<p class="muted">Sin promociones.</p>';}
 $('prList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.pa){const p=PROMOS.find(x=>x.id===b.dataset.pa);p.activa=!p.activa;S.set('promos',PROMOS);log('Promoción',p.nombre+(p.activa?' activada':' pausada'));renderPromos();}
@@ -2645,6 +2658,7 @@ $('prOk').onclick=()=>{const n=$('prName').value.trim(),v=+$('prVal').value;
   if(!n)return toast('Escriba el nombre de la promoción','err');
   if(!(v>0)||(PRT==='pct'&&v>100))return toast(PRT==='pct'?'El porcentaje va de 1 a 100':'Escriba el monto del descuento','err');
   const d={nombre:n,tipo:PRT,valor:v,aplica:PRA,hasta:$('prHasta').value||'',pin:$('prPin').checked,sellos:$('prSellos').checked,meta:Math.max(1,+$('prMeta').value||10)};
+  if(PE&&PE.hito)d.sellos=false;
   if(d.sellos)PROMOS.forEach(x=>x.sellos=false);
   if(PE)Object.assign(PE,d);else PROMOS.push(Object.assign({id:'pr'+uid(),activa:true},d));
   S.set('promos',PROMOS);log(PE?'Editar promoción':'Nueva promoción',n+' · '+promoDesc(d));closeM('mPromo');renderPromos();toast('Promoción guardada');};
@@ -2762,7 +2776,7 @@ $('ajUp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   if(Array.isArray(d.insumos2)){const mine={};(S.get('insumos2',[])||[]).forEach(i=>mine[i.id]=i);
     const L=d.insumos2.map(i=>Object.assign({},i,{stock:mine[i.id]?mine[i.id].stock||0:0}));
     Object.values(mine).forEach(i=>{if(!L.find(x=>x.id===i.id))L.push(i);});S.set('insumos2',L);}
-  if(d.promos)S.set('promos',d.promos);if(d.provs)S.set('provs',d.provs);if(d.cafeUso)S.set('cafeUso',d.cafeUso);if(d.catver)S.set('catver',d.catver);
+  if(d.promos){S.set('promos',d.promos);S.set('hitos1',0);}if(d.provs)S.set('provs',d.provs);if(d.cafeUso)S.set('cafeUso',d.cafeUso);if(d.catver)S.set('catver',d.catver);
   log('Importar precios y recetas',f.name);toast('Precios y recetas importados. Recargando…');setTimeout(()=>location.reload(),3000);};r.readAsText(f);};
 $('reseed').onclick=()=>{if(!confirm('¿Volver a cargar productos y precios del menú digital?\nSe conservan sus recetas, los agotados y los productos propios; los precios vuelven a los del menú.'))return;seedCatalog(CAT);renderAdmin();toast('Catálogo actualizado desde el menú');};
 $('wipe').onclick=()=>{if(!confirm('¿Borrar TODO el historial de ventas y cierres? No se puede deshacer.'))return;if(prompt('Escriba BORRAR para confirmar')!=='BORRAR')return;VENTAS=[];CIERRES=[];VCTR=1;S.set('ventas',[]);S.set('cierres',[]);S.set('vctr',1);log('Borrar historial','ventas y cierres');toast('Historial borrado');};
