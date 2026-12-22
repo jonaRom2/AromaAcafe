@@ -1127,8 +1127,10 @@ const NOTE_CHIPS=['Sin azúcar','Poco azúcar','Poco hielo','Sin hielo','Sin cre
 const TEMPS=[['','Normal'],['Extra caliente','🔥 Extra caliente'],['Tibia','Tibia (para niños)']];
 function isHot(p){if(!p)return false;if(p.cat==='calientes'||p.id==='matcha-latte')return true;
   if(p.cat==='combos'&&p.includes){const t=p.includes.join(' ').toLowerCase();return /(americano|latte|capuchino|olla|chocolate|moka|caliente)/.test(t)&&!/frapp/.test(t);}return false;}
-const DECAF_IDS=new Set(['espresso','americano','latte','latte-caramelo','capuchino','cafe-moka','frappe-oreo','frappe-moka','frappe-clasico','frappe-caramelo','frappe-cajeta','espresso-tonico','iced-latte','iced-americano','iced-moka','affogato','combo-torta-americano','desayuno-expres','desayuno-completo','tarde-de-antojo','cafe-y-pastel','combo-estudiante','combo-frappe']);
-function canDecaf(p){return !!p&&(!!p.decaf||DECAF_IDS.has(p.id));}
+const DECAF_IDS=new Set(['espresso','americano','latte','latte-caramelo','capuchino','cafe-moka','frappe-oreo','frappe-moka','frappe-clasico','frappe-caramelo','frappe-cajeta','espresso-tonico','iced-latte','iced-americano','iced-moka','affogato','combo-torta-americano','desayuno-expres','desayuno-completo','tarde-de-antojo','cafe-y-pastel','combo-estudiante','combo-frappe','combo-papas-frappe','combo-papas-fria']);
+/* combos donde solo algunas opciones llevan café (los smoothies no) */
+const DECAF_SI={'combo-papas-fria':[0,1,2,3]};
+function canDecaf(p,si){return !!p&&(!!p.decaf||DECAF_IDS.has(p.id))&&(si==null||!DECAF_SI[p.id]||DECAF_SI[p.id].includes(+si));}
 function decafTag(i){return i&&i.decaf?'<span class="tmp decaf">🌙 DESCAFEINADO</span>':'';}
 function tmpTag(t){return t==='Extra caliente'?'<span class="tmp hot">🔥 EXTRA CALIENTE</span>':t==='Tibia'?'<span class="tmp warm">TIBIA</span>':'';}
 function openProd(p,ed){
@@ -1142,7 +1144,7 @@ function openProd(p,ed){
     '<div class="frm"><label>Gramos<input id="mpGr" type="number" min="0" value="250"></label><label>Precio $<input id="mpPrice" type="number" min="0" placeholder="$"></label></div>';}
   if(p.sizes)h+='<div class="og"><h4>Tamaño</h4><div class="opts" data-g="size">'+p.sizes.map((s,k)=>'<button class="op'+(k===MP.size?' on':'')+'" data-v="'+k+'">'+esc(s.label)+'<small>'+(s.sub||'')+' · '+money(s.price)+'</small></button>').join('')+'</div></div>';
   if(p.flavors)h+='<div class="og"><h4>'+esc(p.flavorTitle||'Sabor')+'</h4><div class="opts" data-g="flavor">'+p.flavors.map((f,k)=>'<button class="op'+(f===MP.flavor?' on':'')+'" data-v="'+esc(f)+'">'+esc(f)+'</button>').join('')+'</div></div>';
-  if(canDecaf(p))h+='<div class="og"><h4>☕ Café</h4><div class="opts" data-g="decaf">'+[['0','☕ Normal'],['1','🌙 Descafeinado']].map(([v,l])=>'<button class="op'+((v==='1')===MP.decaf?' on':'')+'" data-v="'+v+'">'+l+'</button>').join('')+'</div></div>';
+  if(canDecaf(p))h+='<div class="og" id="mpDecaf"><h4>☕ Café</h4><div class="opts" data-g="decaf">'+[['0','☕ Normal'],['1','🌙 Descafeinado']].map(([v,l])=>'<button class="op'+((v==='1')===MP.decaf?' on':'')+'" data-v="'+v+'">'+l+'</button>').join('')+'</div></div>';
   if(p.milk)h+='<div class="og"><h4>Leche</h4><div class="opts" data-g="milk">'+['Entera','Deslactosada'].map((m,k)=>'<button class="op'+(m===MP.milk?' on':'')+'" data-v="'+m+'">🥛 '+m+'</button>').join('')+'</div></div>';
   if(isHot(p))h+='<div class="og"><h4>🌡️ Temperatura</h4><div class="opts" data-g="temp">'+TEMPS.map(([v,l])=>'<button class="op'+(v===MP.temp?' on':'')+'" data-v="'+v+'">'+l+'</button>').join('')+'</div></div>';
   if(!p.ask&&!['croissants','tortas','botanas','postres'].includes(p.cat))h+='<div class="og"><h4>Indicaciones</h4><div class="chips" data-g="notes">'+NOTE_CHIPS.map(c=>'<button class="ch'+(MP.notes.includes(c)?' on':'')+'" data-v="'+c+'">'+c+'</button>').join('')+'</div></div>';
@@ -1164,7 +1166,7 @@ $('mpBody').addEventListener('click',e=>{
 });
 $('mpBody').addEventListener('input',e=>{if(e.target.id==='mpPrice')mpUpd();});
 function mpUnit(){const p=MP.p;if(p.ask)return +($('mpPrice')||{}).value||0;if(p.sizes)return p.sizes[MP.size].price;return p.price;}
-function mpUpd(){$('mpQty').textContent=MP.qty;$('mpAdd').textContent=(MP.edit?'Guardar cambios · ':'Agregar · ')+money(mpUnit()*MP.qty);}
+function mpUpd(){const dc=$('mpDecaf');if(dc)dc.style.display=canDecaf(MP.p,MP.size)?'':'none';$('mpQty').textContent=MP.qty;$('mpAdd').textContent=(MP.edit?'Guardar cambios · ':'Agregar · ')+money(mpUnit()*MP.qty);}
 $('mpMinus').onclick=()=>{if(MP.qty>1){MP.qty--;mpUpd();}};
 $('mpPlus').onclick=()=>{MP.qty++;mpUpd();};
 $('mpAdd').onclick=()=>{
@@ -1174,7 +1176,7 @@ $('mpAdd').onclick=()=>{
   if(p.sizes){const s=p.sizes[MP.size];tam=s.label;det.push(s.label+(s.sub?' '+s.sub:''));}
   if(p.flavors)det.push(MP.flavor);
   if(MP.temp&&isHot(p))det.push(MP.temp);
-  const decaf=!!(MP.decaf&&canDecaf(p));if(decaf)det.unshift('DESCAFEINADO');
+  const decaf=!!(MP.decaf&&canDecaf(p,MP.size));if(decaf)det.unshift('DESCAFEINADO');
   let grams=0,cafeId='';if(p.ask){grams=+$('mpGr').value||0;cafeId=MP.grano;const ci=insById(cafeId);det.push(ci?cafeShort(ci):'Café');if(grams)det.push(grams+' g');}
   const notes=MP.notes.slice();const nt=$('mpNote').value.trim();if(nt)notes.push(nt);
   const f={qty:MP.qty,precioU:unit,detalle:det.join(', '),tamano:tam,leche:p.milk?MP.milk:'',notas:notes.join(', '),si:p.sizes?MP.size:0,flavor:p.flavors?MP.flavor:'',grams,cafeId,temp:isHot(p)?MP.temp:'',decaf};
@@ -1438,7 +1440,7 @@ $('cbCli').addEventListener('click',e=>{const pb=e.target.closest('[data-pick]')
   if(Object.values(CBU).some(esTarjeta))return toast('Ya se aplicó el premio de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast('No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 '+(l.hito?premioLbl(l)+': ':'Bebida gratis aplicada: ')+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v39',APPDATE='22/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='v40',APPDATE='22/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['total','Al total'],['prod','A un producto'],['cortesia','Cortesía (100%)']];
 const DESC_WHY=['Familiar','Amigo(a)','Cliente frecuente','Compensación'];
@@ -1547,7 +1549,7 @@ $('cbOk').onclick=()=>{
   const cs=consumoOrden(o);applyStock(cs.acc,-1);
   VENTAS.push({id:VCTR++,mesaId:o.tipo==='mesa'?'m'+o.mesa:o.tipo,mesaNombre:oLabel(o),tipo:o.tipo,cliente:o.cliente||'',
     fecha:now.toLocaleDateString('es-MX'),hora:now.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}),
-    items:o.items.map(i=>({id:i.pid,nombre:i.nombre,icono:i.icono,tamano:i.tamano,leche:i.leche,detalle:i.detalle,notas:i.notas,qty:i.qty,precioU:i.precioU,total:i.total,costo:Math.round((cs.porItem[i.uid]||0)*100)/100})),
+    items:o.items.map(i=>({id:i.pid,nombre:i.nombre,icono:i.icono,tamano:i.tamano,leche:i.leche,detalle:i.detalle,notas:i.notas,qty:i.qty,precioU:i.precioU,total:i.total,sug:i.sug?1:undefined,costo:Math.round((cs.porItem[i.uid]||0)*100)/100})),
     subtotal:oTotal(o),descuento:d,motivoDesc:d?motivo:'',promos:PG.length?PG:undefined,descExtra:xd||undefined,descEsp,sellos:sellos||undefined,total:t,costo:Math.round(cs.costo*100)/100,utilidad:Math.round((t-cs.costo)*100)/100,consumo:cs.acc,costoIncompleto:cs.incompleto||undefined,pago:CB.pay,propina:tip||undefined,recibido:CB.pay==='Efectivo'&&$('cbRec').value!==''?+$('cbRec').value:null,estado:'ok',ts:now.getTime(),hm:mxMin(),usuario:USER?USER.nombre:'',turnoId:TURNO?TURNO.id:null});
   S.set('ventas',VENTAS);S.set('vctr',VCTR);
   let par=null;if(o.part){par=OPEN.find(x=>x.id===o.parent);if(par){par.partsPaid=(par.partsPaid||0)+1;if(o.igual)par.igualPaid=(par.igualPaid||0)+1;}}
@@ -1723,7 +1725,8 @@ function renderStats(R){const own=isOwner();
     '<div class="kpi"><small>Clientes atendidos</small><b>'+g.n+'</b><span>tickets cobrados</span>'+delta(g.n,P&&P.n,R)+'</div>'+
     (own?'<div class="kpi" style="border-color:rgba(31,122,69,.35)"><small>Ganancia bruta</small><b class="money" style="color:var(--ok)">'+money(g.gan)+'</b><span>Margen '+pct(g.gan,g.totC)+'%'+(g.sinC?' · '+g.sinC+' ticket(s) sin costo':'')+'</span>'+delta(g.gan,P&&P.gan,R)+'</div>':'')+
     '<div class="kpi"><small>Producto estrella</small><b style="font-size:1.15rem;line-height:1.25">'+(star?esc(star.ic+' '+star.n):'—')+'</b><span>'+(star?qtxt(star.q)+' vendidos':'sin ventas')+'</span></div>'+
-    '<div class="kpi"><small>Piezas vendidas</small><b>'+qtxt(g.pzs)+'</b><span>'+(g.n?(g.pzs/g.n).toFixed(1)+' por ticket':'—')+'</span>'+delta(g.pzs,P&&P.pzs,R)+'</div>';
+    '<div class="kpi"><small>Piezas vendidas</small><b>'+qtxt(g.pzs)+'</b><span>'+(g.n?(g.pzs/g.n).toFixed(1)+' por ticket':'—')+'</span>'+delta(g.pzs,P&&P.pzs,R)+'</div>'+
+    (()=>{const S=[].concat(...A.map(v=>v.items.filter(i=>i.sug)));return S.length?'<div class="kpi"><small>Sugerencias del menú</small><b class="money">'+money(S.reduce((a,i)=>a+i.total,0))+'</b><span>'+qtxt(S.reduce((a,i)=>a+i.qty,0))+' acompañamientos agregados</span></div>':'';})();
   /* tendencia */
   const tr=$('trend');let cols=[];
   if(R.days===1){$('trendT').textContent='Ventas por hora';$('trendSub').textContent='';tr.classList.add('nolink');
@@ -2974,9 +2977,9 @@ function renderWebChip(){const n=WEBQ.length;$('webChip').hidden=!n;$('webTxt').
 $('webChip').onclick=()=>{renderWeb();openM('mWeb');};
 function webItems(m){return (m.items||[]).slice(0,40).map(x=>{const p=prod(x.pid),q=Math.max(1,Math.min(50,x.qty|0)),si=p&&p.sizes?Math.min(Math.max(0,x.si|0),p.sizes.length-1):0;
   const unit=p?(p.sizes?p.sizes[si].price:p.price):(+x.price||0);const det=[];
-  if(p&&p.sizes){const s=p.sizes[si];det.push(s.label+(s.sub?' '+s.sub:''));}if(p&&p.flavors&&x.flavor)det.push(x.flavor);const temp=p&&isHot(p)&&(x.temp==='Extra caliente'||x.temp==='Tibia')?x.temp:'';if(temp)det.push(temp);if(x.decaf&&p&&canDecaf(p))det.unshift('DESCAFEINADO');
+  if(p&&p.sizes){const s=p.sizes[si];det.push(s.label+(s.sub?' '+s.sub:''));}if(p&&p.flavors&&x.flavor)det.push(x.flavor);const temp=p&&isHot(p)&&(x.temp==='Extra caliente'||x.temp==='Tibia')?x.temp:'';if(temp)det.push(temp);if(x.decaf&&p&&canDecaf(p,si))det.unshift('DESCAFEINADO');
   return {uid:uid(),pid:p?p.id:'x-'+uid(),nombre:p?p.name:String(x.name||'Producto'),icono:p?emoji(p):'🧾',detalle:p?det.join(', '):String(x.detail||''),tamano:p&&p.sizes?p.sizes[si].label:'',
-    leche:p&&p.milk?(x.milk==='Deslactosada'?'Deslactosada':'Entera'):'',notas:'',qty:q,precioU:unit,total:unit*q,estado:'nuevo',si,flavor:p&&p.flavors?(p.flavors.includes(x.flavor)?x.flavor:p.flavors[0]):'',grams:0,cafeId:'',temp,decaf:!!(x.decaf&&p&&canDecaf(p)),web:m.oid,_ok:!!p};});}
+    leche:p&&p.milk?(x.milk==='Deslactosada'?'Deslactosada':'Entera'):'',notas:'',qty:q,precioU:unit,total:unit*q,estado:'nuevo',si,flavor:p&&p.flavors?(p.flavors.includes(x.flavor)?x.flavor:p.flavors[0]):'',grams:0,cafeId:'',temp,decaf:!!(x.decaf&&p&&canDecaf(p,si)),web:m.oid,sug:x.sug?1:0,_ok:!!p};});}
 function renderWeb(){if(!WEBQ.length){$('webBody').innerHTML='<p class="muted">No hay pedidos pendientes del menú.</p>';return;}
   $('webBody').innerHTML=WEBQ.slice().sort((a,b)=>(a.ts||0)-(b.ts||0)).map(m=>{const its=webItems(m),tot=its.reduce((s,i)=>s+i.total,0);
     const ex=+m.mesa&&OPEN.find(x=>x.tipo==='mesa'&&x.mesa===+m.mesa&&x.items.length);
