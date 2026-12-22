@@ -547,19 +547,10 @@ const prodsOf=id=>id==='sin-cafe'?PRODUCTS.filter(p=>p.nocafe):id==='descafeinad
 const money=n=>'$'+n;
 /* pedidos directos al punto de venta (mismo canal que escucha el POS) */
 const MESAS=4;
-const FB='https://aromaacafe-default-rtdb.firebaseio.com/aroma';
-/* Firebase Realtime Database (REST): mensajes en /aroma/msgs (claves push en orden de tiempo) y agotados en /aroma/agotados */
-const PUSHC='-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
-function pushKeyAt(ms){let k='';ms=Math.max(0,Math.floor(ms));for(let i=0;i<8;i++){k=PUSHC.charAt(ms%64)+k;ms=Math.floor(ms/64);}return k;}
-function fbMsgsUrl(from){return FB+'/msgs.json?orderBy=%22%24key%22&startAt=%22'+encodeURIComponent(from)+'%22';}
-function fbPost(obj,keep){try{return fetch(FB+'/msgs.json',{method:'POST',keepalive:!!keep,body:JSON.stringify({m:JSON.stringify(obj),t:{'.sv':'timestamp'}})}).then(r=>r.ok?r.json().then(j=>j&&j.name||true,()=>true):false).catch(()=>false);}catch(e){return Promise.resolve(false);}} /* regresa la clave del mensaje, o false */
-/* convierte cada mensaje de Firebase al formato que ya entienden los manejadores: {event,id,time,message} */
-function fbEach(data,base,cb){if(!data||typeof data!=='object')return;if(base){cb(base,data);return;}Object.keys(data).sort().forEach(k=>cb(k,data[k]));}
-function fbStream(url,onMsg){const es=new EventSource(url);
-  const h=e=>{let d;try{d=JSON.parse(e.data);}catch(x){return;}if(!d||d.data==null)return;const parts=String(d.path||'/').split('/').filter(Boolean);
-    if(parts.length>1)return;fbEach(d.data,parts[0]||'',(k,v)=>{if(v&&typeof v.m==='string')onMsg({event:'message',id:k,time:(+v.t||0)/1000,message:v.m});});};
-  es.addEventListener('put',h);es.addEventListener('patch',h);return es;}
-
+const FB='https://aroma-a-cafe-42be9-default-rtdb.firebaseio.com/aroma';
+/* Firebase Realtime Database (REST), base protegida: el cliente crea su pedido en /aroma/pedidos (no puede leerlos),
+   lee el estado de su folio en /aroma/estados/<folio> y los agotados en /aroma/agotados */
+function fbPost(obj,keep){try{return fetch(FB+'/pedidos.json',{method:'POST',keepalive:!!keep,body:JSON.stringify({m:JSON.stringify(obj),t:{'.sv':'timestamp'}})}).then(r=>r.ok?r.json().then(j=>j&&j.name||true,()=>true):false).catch(()=>false);}catch(e){return Promise.resolve(false);}} /* regresa la clave del mensaje, o false */
 function isHot(p){if(!p)return false;if(p.cat==='calientes'||p.id==='matcha-latte')return true;
   if(p.cat==='combos'&&p.includes){const t=p.includes.join(' ').toLowerCase();return /(americano|latte|capuchino|olla|chocolate|moka|caliente)/.test(t)&&!/frapp/.test(t);}return false;}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -604,7 +595,7 @@ const isOff=id=>AGOT.has(id);
 const flavOff=f=>!!(FLAV[f]&&isOff(FLAV[f]));
 function prodOff(p){return isOff(p.id)||!!(p.needs&&p.needs.some(isOff))||!!(p.flavors&&p.flavors.every(flavOff));}
 const lineOff=l=>isOff(l.pid)||!!(l.flavor&&flavOff(l.flavor));
-const MENU_VER='v8 · 22/12/2026';let agotAt=0,agotSt='…',agotNet='';
+const MENU_VER='v9 · 22/12/2026';let agotAt=0,agotSt='…',agotNet='';
 function mverR(){const e=document.getElementById('mver');if(e)e.textContent='Menú '+MENU_VER+' · '+agotSt;}
 let agotES=null;
 function loadAgot(){agotAt=Date.now();
@@ -1025,7 +1016,7 @@ function waLink(o){let msg='¡Hola Aroma a Café! Me gustaría hacer un pedido �
   return 'https://wa.me/'+WA+'?text='+encodeURIComponent(msg);
 }
 /* ---------- estado del pedido enviado ---------- */
-let ESS=null,ESSF='';
+let ESS={};
 function renderStatus(){currentView='estado';const w=lastWeb();
   if(!w){app.innerHTML='<div class="view stw"><div class="empty"><div class="ic">🧾</div><h2>No hay pedidos recientes</h2><a class="btn btn-main" href="#/">Ver el menú</a></div></div>';return;}
   const o=w.o,st=w.st;const step=st==='listo'?3:st==='ok'?2:1;
@@ -1045,16 +1036,16 @@ function renderStatus(){currentView='estado';const w=lastWeb();
 }
 /* Se escucha en cualquier pantalla del menú mientras haya un pedido sin terminar */
 const webPend=()=>webs().filter(w=>w.st==='sent'||w.st==='ok');
-const webFromKey=L=>L.map(w=>w.k||pushKeyAt(w.o.ts-3600e3)).sort()[0];
-function watchWeb(){const L=webPend();if(!L.length){stopWatch();return;}if(!('EventSource' in window))return;
-  const from=webFromKey(L);if(ESS&&ESS.readyState!==2&&ESSF<=from)return;stopWatch();
-  try{ESS=fbStream(fbMsgsUrl(from),webMsg);ESSF=from;}catch(e){ESS=null;}}
-function stopWatch(){if(ESS){try{ESS.close();}catch(e){}ESS=null;}}
-function webMsg(d){let m;try{m=JSON.parse(d.message);}catch(x){return;}if(!m||m.app!=='aroma'||m.t!=='st')return;
-  const w=webs().find(x=>x.o.oid===m.oid);if(!w)return;const rank={sent:0,ok:1,listo:2,rech:2};if(!((rank[m.st]||0)>(rank[w.st]||0)))return;
-  setWeb(m.oid,{st:m.st,at:(d.time||0)*1000||Date.now()});if(currentView==='estado')renderStatus();webShow();}
+const stUrl=oid=>FB+'/estados/'+encodeURIComponent(oid)+'.json';
+function watchWeb(){const L=webPend().map(w=>w.o.oid);Object.keys(ESS).forEach(k=>{if(!L.includes(k)||ESS[k].readyState===2){try{ESS[k].close();}catch(e){}delete ESS[k];}});
+  if(!('EventSource' in window))return;
+  L.slice(-3).forEach(oid=>{if(ESS[oid])return;try{const es=ESS[oid]=new EventSource(stUrl(oid));es.addEventListener('put',e=>{try{const d=JSON.parse(e.data);if(d.path==='/')webMsg(oid,d.data);}catch(x){}});es.onerror=()=>{if(es.readyState===2&&ESS[oid]===es)setTimeout(watchWeb,5000);};}catch(e){}});}
+function stopWatch(){Object.keys(ESS).forEach(k=>{try{ESS[k].close();}catch(e){}});ESS={};}
+function webMsg(oid,m){if(!m||typeof m.st!=='string')return;
+  const w=webs().find(x=>x.o.oid===oid);if(!w)return;const rank={sent:0,ok:1,listo:2,rech:2};if(!((rank[m.st]||0)>(rank[w.st]||0)))return;
+  setWeb(oid,{st:m.st,at:+m.t||Date.now()});if(currentView==='estado')renderStatus();else watchWeb();webShow();}
 /* respaldo por si la conexión en vivo se queda muda */
-function webPoll(){const L=webPend();if(!L.length)return;fetch(fbMsgsUrl(webFromKey(L)),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>fbEach(d,'',(k,v)=>{if(v&&typeof v.m==='string')webMsg({id:k,time:(+v.t||0)/1000,message:v.m});})).catch(()=>{});}
+function webPoll(){webPend().forEach(w=>fetch(stUrl(w.o.oid),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>webMsg(w.o.oid,d)).catch(()=>{}));watchWeb();}
 setInterval(()=>{if(document.visibilityState==='visible')webPoll();},30000);
 /* al volver a la página (otra app, pantalla apagada, sin internet) se reconecta y se pone al día */
 function webWake(){if(document.visibilityState!=='visible')return;stopWatch();watchWeb();if(currentView==='estado'){renderStatus();}webShow();}
