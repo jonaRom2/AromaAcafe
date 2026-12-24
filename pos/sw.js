@@ -1,10 +1,17 @@
 /* Aroma a Café · POS — funciona sin internet.
    Al subir un index.html nuevo, cambie VERSION para que la tablet tome la actualización. */
-const VERSION = 'aroma-pos-v50';
+const VERSION = 'aroma-pos-v51';
 const CORE = ['./', './index.html', './qr.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', '../logo.jpg'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => Promise.all(CORE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => null)))).then(() => self.skipWaiting()));
+  // El POS en sí debe bajar completo; si la red falla, se cancela y la tablet sigue abriendo la versión anterior.
+  e.waitUntil(caches.open(VERSION).then(async c => {
+    const r = await fetch(new Request('./index.html', { cache: 'reload' }));
+    if (!r.ok) throw new Error('index ' + r.status);
+    const html = await r.blob(), copia = () => new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    await c.put('./index.html', copia()); await c.put('./', copia());
+    await Promise.all(CORE.slice(2).map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => null)));
+  }).catch(async err => { await caches.delete(VERSION); throw err; }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));

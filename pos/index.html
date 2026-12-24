@@ -1545,7 +1545,7 @@ $('cbCli').addEventListener('click',e=>{const pb=e.target.closest('[data-pick]')
   if(cumItem(o))return toast('Ya lleva su postre de cumpleaños: es un regalo por visita. Quítelo si prefiere el premio de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&!u.it.cum&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast(l.sellos&&o.items.some(paraDos)?'La bebida gratis no cubre la prensa para dos. Vale para la individual u otra bebida':'No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 '+(l.hito?premioLbl(l)+': ':'Bebida gratis aplicada: ')+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='V0.47',APPDATE='24/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='V0.48',APPDATE='24/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['total','Al total'],['prod','A un producto'],['cortesia','Cortesía (100%)']];
 const DESC_WHY=['Familiar','Amigo(a)','Cliente frecuente','Compensación'];
