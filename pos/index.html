@@ -173,8 +173,8 @@ h1,h2,h3{font-family:'Playfair Display',serif;line-height:1.2;}
   .owrap{display:flex;gap:8px;}
   .ocard{min-width:170px;margin:0;}
 }
-/* tablet en vertical (11": ~600–900 px de ancho). html.vert la pone verTick(): así no se desacomoda al salir el teclado */
-@media (min-width:480px){
+/* tablet y celular en vertical. html.vert la pone verTick(): así no se desacomoda al salir el teclado */
+@media all{
   html.vert .ped{display:flex;flex-direction:column;}
   /* mesas, pedido nuevo y pedidos abiertos: todo a la vista, sin deslizar de lado */
   html.vert .col-o{flex:none;overflow:visible;}
@@ -227,14 +227,26 @@ h1,h2,h3{font-family:'Playfair Display',serif;line-height:1.2;}
 @media (min-width:480px) and (max-width:699px){html.vert .ti .x.ed{font-size:0;}html.vert .ti .x.ed::first-letter{font-size:1rem;}html.vert .tab{padding:6px 5px;font-size:.8rem;}html.vert .brand{display:none;}html.vert .cat{padding:7px 6px;font-size:.8rem;}html.vert .cats{gap:5px;}}
 @media (min-width:480px) and (max-height:1100px){html.vert .owrap{max-height:82px;}}
 
-/* celular */
+/* celular en vertical: mismo acomodo que la tablet, más compacto */
 @media (max-width:479px){
-  body{overflow:auto;}
-  .panel.on{height:auto;min-height:calc(100vh - var(--top));min-height:calc(100dvh - var(--top));}
-  .ped{display:block;}
-  .col-t{border-left:0;border-top:2px solid var(--line2);}
-  .grid{grid-template-columns:repeat(3,1fr);padding:10px 10px 84px;gap:7px;}
-  .tfoot{padding-bottom:calc(84px + env(safe-area-inset-bottom));}
+  html.vert .top{gap:4px;padding:0 6px;}html.vert .tab{padding:6px 4px;font-size:1.2rem;min-height:46px;}html.vert .tab .cnt{top:0;right:0;}
+  html.vert .top-r{gap:4px;}html.vert .chip-top{padding:6px 7px;gap:3px;font-size:.78rem;}html.vert .clock{font-size:.8rem;}html.vert .ver{font-size:.6rem;}
+  html.vert .olist{padding:7px 8px;}
+  html.vert .mesas{grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:5px;}
+  html.vert .mesa{padding:6px 7px;min-height:50px;}html.vert .mesa b{font-size:.88rem;}html.vert .mesa small{display:block;font-size:.72rem;line-height:1.2;}html.vert .mesa .dot{top:7px;right:7px;width:8px;height:8px;}
+  html.vert .newbtns{gap:5px;margin-top:5px;}html.vert .nb{padding:4px 6px;gap:5px;font-size:.75rem;min-height:42px;}html.vert .nb .i{font-size:1rem;}
+  html.vert .owrap{grid-template-columns:1fr 1fr;gap:5px;max-height:76px;}
+  html.vert .cbar{padding:6px 8px;}
+  html.vert .cats{flex-wrap:nowrap;overflow-x:auto;padding:6px 8px;}html.vert .cat{flex:none;}
+  html.vert .grid{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;gap:6px;}
+  html.vert .pb{padding:8px 8px 9px;}html.vert .pb b{overflow-wrap:anywhere;}
+  html.vert .pb .pr.ag{font-size:.62rem;padding:3px 5px;}
+  html.vert .ti{display:block;}html.vert .ti .r2{margin-top:4px;}html.vert .ti .tot{margin-left:auto;}
+  html.vert .tfoot{padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:8px;}html.vert .tbtns{gap:6px;}html.vert .tbtns .btn{padding:8px 6px;font-size:.8rem;gap:3px;line-height:1.15;}html.vert .tsum span{font-size:.72rem;}html.vert .tsum b{font-size:1.2rem;}
+  html.vert .bcols{grid-template-columns:1fr;}
+  html.vert .ped.tkfull .newbtns{display:none;}
+  html.vert .kpis{grid-template-columns:1fr 1fr;gap:8px;}html.vert .kpi{padding:10px 12px;}html.vert .kpi b{font-size:1.3rem;}
+  html.vert .seg{max-width:100%;overflow-x:auto;}html.vert .page{padding:14px 12px;}
 }
 
 /* tarjetas compactas en vertical: mínimo 3 columnas */
@@ -246,8 +258,8 @@ h1,h2,h3{font-family:'Playfair Display',serif;line-height:1.2;}
   .pb .tg .tag,.pb .tg span{font-size:.66rem;padding:1px 6px;}
   .pb .pr{margin-top:2px;font-size:.9rem;}
 }
-@media (max-width:760px) and (min-width:480px){html.vert .grid{grid-template-columns:repeat(3,1fr);}}
-@media (max-width:359px){.grid{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:760px) and (min-width:480px){html.vert .grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media (max-width:359px){html.vert .grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 
 /* ===== BARRA ===== */
 .barra{padding:16px;height:100%;}
@@ -542,8 +554,9 @@ tr.anul td{opacity:.5;text-decoration:line-through;}
 .lines div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed var(--line);}
 
 #goTicket{position:fixed;right:14px;bottom:14px;z-index:60;box-shadow:0 10px 24px rgba(0,0,0,.25);}
-@media (min-width:480px){#goTicket{display:none!important;}}
+#goTicket{display:none!important;}
 body.tk-vis #goTicket{display:none!important;}
+.updbar{position:fixed;top:calc(var(--top) + 8px);left:50%;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;font-weight:700;padding:8px 10px 8px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);width:max-content;max-width:94vw;}
 .toast{pointer-events:none;opacity:0;position:fixed;left:50%;bottom:118px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:700;z-index:200;transition:.3s;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:92vw;}
 .toast.on{transform:translateX(-50%);opacity:1;}
 .toast.err{background:var(--red);}
@@ -802,6 +815,7 @@ body.tk-vis #goTicket{display:none!important;}
 <div class="mod" id="mEdit"><div class="mbox"><div class="mh"><div><h2 id="meTitle">Producto</h2></div><button class="cl" data-close>×</button></div><div class="mb" id="meBody"></div>
   <div class="mf"><button class="btn b-line" data-close>Cancelar</button><button class="btn b-main" id="meOk">Guardar</button></div></div></div>
 
+<div class="updbar" id="updBar" hidden role="status"><span>🆕 Hay una versión nueva del POS</span><button class="btn b-main b-sm" id="updBtn">Actualizar</button></div>
 <button class="btn b-dark" id="goTicket" hidden>🧾 Ver pedido</button>
 <div class="mod" id="mBuy"><div class="mbox"><div class="mh"><div><h2 id="buyTitle">Registrar compra</h2><div class="sub">Suma a la existencia y actualiza el costo del insumo.</div></div><button class="cl" data-close>×</button></div>
   <div class="mb"><div class="og"><h4>Insumo</h4><select id="buyIns"></select><p class="muted" id="buyInfo" style="font-size:.85rem;margin-top:6px"></p></div>
@@ -1255,7 +1269,7 @@ function setTk(x){TKX=!!x;const T=$('ticket');T.classList.toggle('mini',!TKX);co
   if(b)b.textContent=TKX?(fitTk()?'➕ Agregar productos':'▼ Ocultar'):'▲ Ver pedido'+(o&&o.items.length?' ('+oQty(o)+')':'');if(!TKX)fitTk();}
 /* en vertical: si el pedido abierto deja muy poco menú a la vista, se muestra el pedido completo en su lugar */
 function fitTk(){const P=document.querySelector('.ped'),C=P.querySelector('.col-c');P.classList.remove('tkfull');
-  if(!TKX||!cur()||!document.documentElement.classList.contains('vert')||innerWidth<480||!P.offsetHeight)return false;
+  if(!TKX||!cur()||!document.documentElement.classList.contains('vert')||!P.offsetHeight)return false;
   const full=$('grid').clientHeight<230;P.classList.toggle('tkfull',full);return full;}
 addEventListener('resize',()=>{const a=document.documentElement.classList.contains('vert'),v=verTick();if(a!==v||(v&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'')))setTk(TKX);});
 function renderTicket(){
@@ -1531,7 +1545,7 @@ $('cbCli').addEventListener('click',e=>{const pb=e.target.closest('[data-pick]')
   if(cumItem(o))return toast('Ya lleva su postre de cumpleaños: es un regalo por visita. Quítelo si prefiere el premio de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&!u.it.cum&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast(l.sellos&&o.items.some(paraDos)?'La bebida gratis no cubre la prensa para dos. Vale para la individual u otra bebida':'No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 '+(l.hito?premioLbl(l)+': ':'Bebida gratis aplicada: ')+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='V0.46',APPDATE='24/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='V0.47',APPDATE='24/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['total','Al total'],['prod','A un producto'],['cortesia','Cortesía (100%)']];
 const DESC_WHY=['Familiar','Amigo(a)','Cliente frecuente','Compensación'];
@@ -2836,7 +2850,8 @@ async function bootSecurity(){
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;
       /* si la versión nueva llega al abrir, recarga sola para mostrarla; si ya se está trabajando, solo avisa */
       if(performance.now()<20000&&!document.querySelector('.mod.on')){try{sessionStorage.setItem('posUpd','1');}catch(e){}location.reload();}
-      else toast('Hay una versión nueva del POS: cierre y vuelva a abrir para verla');});
+      else $('updBar').hidden=false;});
+    $('updBtn').onclick=()=>{try{sessionStorage.setItem('posUpd','1');}catch(e){}location.reload();};
     try{if(sessionStorage.getItem('posUpd')){sessionStorage.removeItem('posUpd');setTimeout(()=>toast('POS actualizado a la versión '+APPVER+' ✓'),800);}}catch(e){}
   }
   let sid=null;try{sid=sessionStorage.getItem('pos_sess');if(!sid){const ls=JSON.parse(localStorage.getItem('aroma_sess')||'null');if(ls&&Date.now()-ls.ts<16*3600e3)sid=ls.id;}}catch(e){}
