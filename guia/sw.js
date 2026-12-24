@@ -1,6 +1,6 @@
 /* Guía del Café · Aroma a Café — funciona sin internet.
    Para publicar una actualización: cambie VERSION (guia-v5, guia-v6…) y suba los archivos. */
-const VERSION = "guia-v5";
+const VERSION = "guia-v6";
 const CORE = ["./index.html"];
 const EXTRA = [
   "./manifest.webmanifest",
