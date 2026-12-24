@@ -14,6 +14,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=EB+Garamond:wght@500;700&family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<script>/* tablet o ventana en vertical: con el teclado abierto la tablet sigue contando como vertical */
+function verTick(){let t='';try{t=screen.orientation.type;}catch(e){}const touch=navigator.maxTouchPoints>0;const v=innerWidth<=1100&&(innerHeight>innerWidth||(touch&&/^portrait/.test(t)));document.documentElement.classList.toggle('vert',v);return v;}verTick();</script>
 <style>
 :root{
   --bg:#f0e5d8;--bg2:#e8dac9;--card:#fbf6ee;--card2:#fffaf3;--soft:#f3e2cc;
@@ -171,22 +173,60 @@ h1,h2,h3{font-family:'Playfair Display',serif;line-height:1.2;}
   .owrap{display:flex;gap:8px;}
   .ocard{min-width:170px;margin:0;}
 }
-/* tablet en vertical (11": ~600–900 px de ancho): catálogo arriba, pedido fijo abajo */
-@media (max-width:1100px) and (orientation:portrait) and (min-width:480px){
-  .ped{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;}
-  #ticket{max-height:min(64vh,max(280px,calc(100vh - 400px)));max-height:min(64dvh,max(280px,calc(100dvh - 400px)));}
-  #ticket .titems{min-height:0;overflow:auto;}
-  #ticket.mini .titems,#ticket.mini .meta,#ticket.mini .thead .sub{display:none;}
-  #ticket.mini .thead{display:block;padding:8px 14px;cursor:pointer;}
-  .tk-tog{display:inline-flex!important;}
-  .col-t{border-left:0;border-top:2px solid var(--line2);box-shadow:0 -8px 20px -12px rgba(74,48,32,.35);}
-  .thead{padding:10px 14px 8px;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;align-items:center;}
-  .thead h2{font-size:1.15rem;}.thead .sub{grid-column:1;}.thead .meta{margin-top:0;grid-row:1/3;grid-column:2;}
-  .tfoot{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:10px 14px;}
-  .tsum{margin:0;flex-direction:column;align-items:flex-start;}.tsum b{font-size:1.4rem;}
-  .tbtns{grid-template-columns:1fr 1fr auto;}.tbtns .full{grid-column:auto;}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
+/* tablet en vertical (11": ~600–900 px de ancho). html.vert la pone verTick(): así no se desacomoda al salir el teclado */
+@media (min-width:480px){
+  html.vert .ped{display:flex;flex-direction:column;}
+  /* mesas, pedido nuevo y pedidos abiertos: todo a la vista, sin deslizar de lado */
+  html.vert .col-o{flex:none;overflow:visible;}
+  html.vert .olist{display:block;overflow:visible;padding:8px 10px;}
+  html.vert .mesas{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:7px;}
+  html.vert .mesa{min-width:0;min-height:54px;padding:7px 10px;border-radius:12px;}
+  html.vert .mesa b{font-size:.98rem;line-height:1.25;}
+  html.vert .newbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:7px;}
+  html.vert .nb{min-height:44px;padding:5px 9px;gap:7px;font-size:.88rem;line-height:1.15;white-space:normal;}
+  html.vert .olist .sec-o{display:block;margin:9px 0 5px;}
+  html.vert .olist .sec-o.none,html.vert .owrap.none{display:none;}
+  html.vert .owrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:7px;max-height:146px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:3px;margin:-3px;}
+  html.vert .ocard{min-width:0;padding:7px 10px;}
+  html.vert .ocard .r1 span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  /* menú: todas las categorías a la vista */
+  html.vert .col-c{flex:1 1 0;min-height:0;}
+  html.vert .cbar{padding:8px 10px;}html.vert .cbar input{max-width:none;flex:1;}html.vert #qInfo:empty{display:none;}
+  html.vert .cats{flex-wrap:wrap;overflow:visible;padding:8px 10px;gap:6px;flex:none;}
+  html.vert .cat{flex:1 1 auto;padding:7px 10px;font-size:.86rem;min-height:40px;}
+  html.vert .grid{padding:10px;gap:8px;min-height:0;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
+  /* pedido: crece hasta mostrarse completo; si ya casi no cabe el menú, ocupa su lugar */
+  html.vert #ticket{flex:0 1 auto;min-height:0;}
+  html.vert .ped.tkfull .col-c{display:none;}
+  html.vert .ped.tkfull #ticket{flex:1 1 0;}
+  html.vert #ticket .titems{flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px 12px;}
+  html.vert #ticket.mini .titems,html.vert #ticket.mini .meta,html.vert #ticket.mini .thead .sub,html.vert #ticket.mini.has .tbtns .full{display:none;}
+  html.vert #ticket.mini .thead{display:block;padding:7px 14px;cursor:pointer;}
+  html.vert #ticket>.empty{padding:14px 20px;}html.vert #ticket>.empty .ic{display:none;}
+  html.vert .tk-tog{display:inline-flex!important;font-family:'Lato',system-ui,sans-serif;}
+  html.vert .col-t{border-left:0;border-top:2px solid var(--line2);box-shadow:0 -8px 20px -12px rgba(74,48,32,.35);}
+  html.vert .thead{padding:8px 14px;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;align-items:center;}
+  html.vert .thead h2{font-size:1.15rem;grid-column:1/-1;}html.vert .thead .sub{grid-column:1/-1;margin:0;}
+  html.vert .thead .meta{margin:4px 0 0;grid-column:1/-1;}html.vert .thead>.sug{grid-column:1/-1;}
+  /* un producto por renglón, para que quepan más */
+  html.vert .ti{display:flex;align-items:center;gap:10px;padding:7px 2px;}
+  html.vert .ti .r1{flex:1;min-width:0;}html.vert .ti .r2{flex:none;margin:0;gap:4px;}
+  html.vert .ti .r2>.muted{display:none;}
+  html.vert .ti .x{padding:11px 7px;}html.vert .ti .tot{min-width:58px;text-align:right;margin-left:4px;}
+  html.vert .tfoot{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:9px 14px calc(9px + env(safe-area-inset-bottom));}
+  html.vert .tsum{margin:0;flex-direction:column;align-items:flex-start;}html.vert .tsum b{font-size:1.4rem;}
+  html.vert .tbtns .full{grid-column:auto;}
+  /* barra de arriba: las cinco pestañas completas */
+  html.vert .brand>span,html.vert .brand>div{display:none;}
+  html.vert .top{gap:8px;padding:0 10px;}html.vert .tabs{margin-left:0;gap:2px;flex:1;}
+  html.vert .tab{flex:1 1 auto;padding:6px 8px;font-size:.86rem;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;}
+  html.vert .top-r{gap:6px;}html.vert .chip-top{padding:6px 10px;}html.vert #agotChip .al{display:none;}html.vert .clock{font-size:1rem;}
+  html.vert #mPay .mbox{max-width:760px;}
+  html.vert .bcols{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));}
 }
+@media (min-width:480px) and (max-width:699px){html.vert .ti .x.ed{font-size:0;}html.vert .ti .x.ed::first-letter{font-size:1rem;}html.vert .tab{padding:6px 5px;font-size:.8rem;}html.vert .brand{display:none;}html.vert .cat{padding:7px 6px;font-size:.8rem;}html.vert .cats{gap:5px;}}
+@media (min-width:480px) and (max-height:1100px){html.vert .owrap{max-height:82px;}}
+
 /* celular */
 @media (max-width:479px){
   body{overflow:auto;}
@@ -206,7 +246,7 @@ h1,h2,h3{font-family:'Playfair Display',serif;line-height:1.2;}
   .pb .tg .tag,.pb .tg span{font-size:.66rem;padding:1px 6px;}
   .pb .pr{margin-top:2px;font-size:.9rem;}
 }
-@media (max-width:760px) and (orientation:portrait) and (min-width:480px){.grid{grid-template-columns:repeat(3,1fr);}}
+@media (max-width:760px) and (min-width:480px){html.vert .grid{grid-template-columns:repeat(3,1fr);}}
 @media (max-width:359px){.grid{grid-template-columns:repeat(2,1fr);}}
 
 /* ===== BARRA ===== */
@@ -1052,12 +1092,14 @@ function renderOrders(){
     '<button class="nb" data-new="wa"><span class="i">💬</span>Pedido de WhatsApp</button>'+
     '<button class="nb" data-paste><span class="i">📋</span>Pegar mensaje de WhatsApp</button></div>';
   const others=OPEN.filter(o=>o.tipo!=='mesa').sort((a,b)=>(oPara(a)||a.creado+PREP()*60000)-(oPara(b)||b.creado+PREP()*60000)||a.creado-b.creado);
-  h+='<div class="sec-t">Pedidos abiertos ('+others.length+')</div><div class="owrap">';
+  h+='<div class="sec-t sec-o'+(others.length?'':' none')+'">Pedidos abiertos ('+others.length+')</div><div class="owrap'+(others.length?'':' none')+'">';
   if(!others.length)h+='<p class="muted" style="font-size:.85rem">Sin pedidos para llevar.</p>';
   others.forEach(o=>{const pend=o.items.filter(i=>i.estado==='barra').length,ready=o.items.length&&o.items.every(i=>i.estado==='listo');
     h+='<button class="ocard'+(o.id===curId?' sel':'')+'" data-oid="'+o.id+'"><div class="r1"><span>'+(o.tipo==='wa'?'💬 ':'🥡 ')+esc(o.cliente||'Sin nombre')+'</span><span class="money">'+money(oTotal(o))+'</span></div>'+
     '<div class="r2"><span>'+(o.recoge?'⏰ '+esc(rTxt(o)):agoTxt(o.creado))+'</span>'+(ready?'<span class="tag ok">Listo</span>':pend?'<span class="tag inbar">En barra</span>':o.progr?'<span class="tag">Programado</span>':o.items.length?'':'<span class="tag">Vacío</span>')+'</div></button>';});
-  $('olist').innerHTML=h+'</div>';
+  const w0=$('olist').querySelector('.owrap'),y=w0?w0.scrollTop:0,ant=$('olist').dataset.sel||'';$('olist').innerHTML=h+'</div>';
+  const w=$('olist').querySelector('.owrap'),sel=w.querySelector('.ocard.sel');w.scrollTop=y;$('olist').dataset.sel=curId||'';
+  if(sel&&ant!==curId){const d=sel.offsetTop-w.offsetTop;if(d<w.scrollTop||d+sel.offsetHeight>w.scrollTop+w.clientHeight)w.scrollTop=d-4;}
 }
 $('olist').addEventListener('click',e=>{
   const m=e.target.closest('[data-mesa]');if(m)return selectMesa(+m.dataset.mesa);
@@ -1210,10 +1252,15 @@ function editItem(u,f){const o=cur();if(!o)return;const i=o.items.find(x=>x.uid=
 /* ================= TICKET ================= */
 let TKX=false,TKID=null;
 function setTk(x){TKX=!!x;const T=$('ticket');T.classList.toggle('mini',!TKX);const b=$('tkTog');const o=cur();
-  if(b)b.textContent=TKX?'▼ Ocultar':'▲ Ver pedido'+(o&&o.items.length?' ('+oQty(o)+')':'');}
+  if(b)b.textContent=TKX?(fitTk()?'➕ Agregar productos':'▼ Ocultar'):'▲ Ver pedido'+(o&&o.items.length?' ('+oQty(o)+')':'');if(!TKX)fitTk();}
+/* en vertical: si el pedido abierto deja muy poco menú a la vista, se muestra el pedido completo en su lugar */
+function fitTk(){const P=document.querySelector('.ped'),C=P.querySelector('.col-c');P.classList.remove('tkfull');
+  if(!TKX||!cur()||!document.documentElement.classList.contains('vert')||innerWidth<480||!P.offsetHeight)return false;
+  const full=$('grid').clientHeight<230;P.classList.toggle('tkfull',full);return full;}
+addEventListener('resize',()=>{const a=document.documentElement.classList.contains('vert'),v=verTick();if(a!==v||(v&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'')))setTk(TKX);});
 function renderTicket(){
   const o=cur();const T=$('ticket');
-  if(!o){$('goTicket').hidden=true;T.innerHTML='<div class="empty" style="margin:auto"><div class="ic">🧾</div><b>Elija una mesa o cree un pedido</b><p style="font-size:.9rem;margin-top:6px">Si toca un producto sin elegir, se crea un pedido para llevar.</p></div>';return;}
+  if(!o){$('goTicket').hidden=true;T.innerHTML='<div class="empty" style="margin:auto"><div class="ic">🧾</div><b>Elija una mesa o cree un pedido</b><p style="font-size:.9rem;margin-top:6px">Si toca un producto sin elegir, se crea un pedido para llevar.</p></div>';T.classList.remove('mini','has');fitTk();return;}
   const tipoTag=o.tipo==='mesa'?'<span class="tag">🪑 Mesa</span>':o.tipo==='wa'?'<span class="tag wa">💬 WhatsApp</span>':'<span class="tag ll">🥡 Para llevar</span>';
   if(o.id!==TKID){TKID=o.id;TKX=o.items.length>0;}
   let h='<div class="thead"><h2>'+esc(o.tipo==='mesa'?'Mesa '+o.mesa:(o.cliente||'Sin nombre'))+' '+tipoTag+'<button class="tk-tog" id="tkTog"></button></h2><div class="sub">'+(o.items.length?(minsAgo(o.creado)<600?'Abierto hace '+agoTxt(o.creado):'⚠️ Abierto '+agoTxt(o.creado)):'Sin productos')+(o.juntas?' · 🤝 Incluye: '+esc(o.juntas.join(', ')):'')+(o.partsPaid?' · 👥 Ya pagaron '+o.partsPaid+(o.igualN?' de '+o.igualN:'')+', faltan '+money(oTotal(o)):'')+(o.recoge?' · Recoge: <b>'+esc(rTxt(o))+'</b>':'')+(o.pagoPrev?' · Pago: '+esc(o.pagoPrev):'')+'</div>'+
@@ -1229,7 +1276,7 @@ function renderTicket(){
     '<button class="btn b-main" id="tPay"'+(o.items.length?'':' disabled')+'>💳 Cobrar</button>'+
     (o.items.length?'<button class="btn b-line b-sm full" id="tMove">🤝 Juntar o cambiar mesa</button>':'')+
     '<button class="btn b-red b-sm full" id="tCancel">'+(o.items.length?'Cancelar pedido':'Cerrar')+'</button></div></div>';
-  T.innerHTML=h;setTk(TKX);
+  T.innerHTML=h;T.classList.toggle('has',o.items.length>0);setTk(TKX);
   const g=$('goTicket');g.hidden=!o.items.length;g.textContent='🧾 Ver pedido · '+money(oTotal(o));
 }
 $('ticket').addEventListener('click',e=>{
@@ -1484,7 +1531,7 @@ $('cbCli').addEventListener('click',e=>{const pb=e.target.closest('[data-pick]')
   if(cumItem(o))return toast('Ya lleva su postre de cumpleaños: es un regalo por visita. Quítelo si prefiere el premio de la tarjeta','err');
   const u=units(o).filter(u=>!CBU[u.key]&&!u.it.cum&&promoFits(l,u.it)).sort((a,b)=>b.it.precioU-a.it.precioU)[0];if(!u)return toast(l.sellos&&o.items.some(paraDos)?'La bebida gratis no cubre la prensa para dos. Vale para la individual u otra bebida':'No hay bebida para aplicar','err');CBU[u.key]=l.id;renderPromo();cbUpd();toast('🎁 '+(l.hito?premioLbl(l)+': ':'Bebida gratis aplicada: ')+u.it.nombre);});
 let CB={pay:'Efectivo',desc:'none'};
-const APPVER='v45',APPDATE='24/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
+const APPVER='V0.46',APPDATE='24/12/2026';try{$('verTag').textContent='POS '+APPVER;}catch(e){}
 const PAYS=[['Efectivo','💵 Efectivo'],['Tarjeta','💳 Tarjeta'],['Transferencia','📱 Transferencia / DiMo']];
 const DESCS=[['none','Ninguno'],['total','Al total'],['prod','A un producto'],['cortesia','Cortesía (100%)']];
 const DESC_WHY=['Familiar','Amigo(a)','Cliente frecuente','Compensación'];
