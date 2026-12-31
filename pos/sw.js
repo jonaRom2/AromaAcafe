@@ -1,6 +1,6 @@
 /* Aroma a Café · POS — funciona sin internet.
    Al subir un index.html nuevo, cambie VERSION para que la tablet tome la actualización. */
-const VERSION = 'aroma-pos-v60';
+const VERSION = 'aroma-pos-v61';
 const CORE = ['./', './index.html', './qr.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', '../logo.jpg', './fotos/capuchino.jpg', './fotos/waffles.jpg'];
 
 self.addEventListener('install', e => {
